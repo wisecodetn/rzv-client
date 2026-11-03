@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation"
 import CityScreen from "@/components/CityScreen"
-import { getIndexedCategories, getCategory, getCity, querySalons, getCoverage } from "@/lib/data"
+import { getIndexedCategories, getCategory, getCity, querySalons, getCoverage, pairOf, isIndexable } from "@/lib/data"
 import { SITE } from "@/lib/site"
 import { pageMeta } from "@/lib/meta"
 
@@ -28,11 +28,14 @@ export async function generateMetadata({ params }) {
   const [cat, ct] = await Promise.all([getCategory(category), getCity(city)])
   const n = parsePage(page)
   if (!cat || !ct || !n || n < 2) return {}
+  const pair = await pairOf(cat.slug, ct.slug)
   return pageMeta({
     ownImage: true, // this route has its own opengraph-image
     title: `${cat.name} à ${ct.name} — page ${n}`,
     description: `${cat.name} à ${ct.name} : page ${n} des salons à réserver en ligne — prix, avis et créneaux disponibles.`,
     path: `/${cat.slug}/${ct.slug}/page-${n}`,
+    // Indexed only when page 1 is (same rule).
+    ...(!isIndexable(cat, pair?.count ?? 0) ? { robots: { index: false, follow: true } } : {}),
   })
 }
 

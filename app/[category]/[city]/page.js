@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation"
 import CityScreen from "@/components/CityScreen"
-import { getIndexedCategories, getCategory, getCity, getCoverage, pairOf } from "@/lib/data"
+import { getIndexedCategories, getCategory, getCity, getCoverage, pairOf, isIndexable } from "@/lib/data"
 import { SITE } from "@/lib/site"
 import { de } from "@/lib/fr"
 import { pageMeta } from "@/lib/meta"
@@ -45,8 +45,8 @@ export async function generateMetadata({ params }) {
     title,
     description,
     path: canonical,
-    // Same rule as /[category]: third-level prestations are not indexed.
-    ...(cat.depth > 1 ? { robots: { index: false, follow: true } } : {}),
+    // Same rule as /[category] (isIndexable).
+    ...(!isIndexable(cat, n) ? { robots: { index: false, follow: true } } : {}),
     keywords: [`${cat.lower} ${ct.name}`, `salon ${cat.lower} ${ct.name}`, `réserver ${cat.lower} ${ct.name}`, "réservation en ligne"],
   })
 }

@@ -1,5 +1,5 @@
 import { SITE } from "@/lib/site"
-import { getIndexedCategories, getCoverage, salonSlugs } from "@/lib/data"
+import { getAllCategories, getCoverage, salonSlugs, isIndexable } from "@/lib/data"
 import { getPosts } from "@/lib/blog"
 
 /**
@@ -12,7 +12,7 @@ export default async function sitemap() {
   const now = new Date()
   const url = (p) => `${SITE.url}${p}`
 
-  const [cats, { pairs, cities, pageSize }, slugs, posts] = await Promise.all([getIndexedCategories(), getCoverage(), salonSlugs(), getPosts()])
+  const [cats, { pairs, cities, pageSize }, slugs, posts] = await Promise.all([getAllCategories(), getCoverage(), salonSlugs(), getPosts()])
 
   const entries = [{ url: url("/"), lastModified: now, changeFrequency: "daily", priority: 1 }]
   // The indexable static pages (the noindex ones — sign-in, account — stay
@@ -43,10 +43,14 @@ export default async function sitemap() {
     entries.push({ url: url(p), lastModified: now, changeFrequency: "monthly", priority })
   }
 
+  // Every level of the taxonomy, filtered by the same rule as the pages' robots
+  // tag (isIndexable): only an empty page stays out.
   for (const c of cats) {
-    const mine = pairs.filter((p) => p.category === c.slug)
-    if (!mine.length) continue // an empty category page is noindex — keep it out
-    entries.push({ url: url(`/${c.slug}`), lastModified: now, changeFrequency: "weekly", priority: c.isTop ? 0.8 : 0.6 })
+    const mine = pairs.filter((p) => p.category === c.slug && isIndexable(c, p.count))
+    const total = pairs.filter((p) => p.category === c.slug).reduce((t, p) => t + p.count, 0)
+    if (isIndexable(c, total)) {
+      entries.push({ url: url(`/${c.slug}`), lastModified: now, changeFrequency: "weekly", priority: c.isTop ? 0.8 : c.depth > 1 ? 0.5 : 0.6 })
+    }
     for (const p of mine) {
       entries.push({ url: url(`/${c.slug}/${p.city}`), lastModified: now, changeFrequency: "weekly", priority: c.isTop ? 0.7 : 0.6 })
       for (let n = 2; n <= Math.ceil(p.count / pageSize); n++) {

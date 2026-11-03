@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import Photo from "@/components/Photo"
 import JsonLd from "@/components/JsonLd"
 import { breadcrumbLd } from "@/lib/jsonld"
-import { getIndexedCategories, getCategory, categoryParent, categoryCities } from "@/lib/data"
+import { getIndexedCategories, getCategory, categoryParent, categoryCities, isIndexable } from "@/lib/data"
 import { mediaPath } from "@/lib/api"
 import { SITE } from "@/lib/site"
 import { de } from "@/lib/fr"
@@ -40,10 +40,8 @@ export async function generateMetadata({ params }) {
     title,
     description,
     path: `/${cat.slug}`,
-    // Third-level prestations (Coupe homme under Coiffure homme) are browsing
-    // aids: thin, close to their parent, kept out of the sitemap — and so out
-    // of the index too, or they compete with the parent page.
-    ...(cat.depth > 1 ? { robots: { index: false, follow: true } } : {}),
+    // Same rule at every depth (isIndexable): indexed as soon as a salon sells it.
+    ...(!isIndexable(cat, total) ? { robots: { index: false, follow: true } } : {}),
     keywords: [`${cat.lower} Tunisie`, `salon ${cat.lower}`, ...cities.slice(0, 4).map((c) => `${cat.lower} ${c.name}`), "réservation en ligne"],
   })
 }
