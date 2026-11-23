@@ -3,40 +3,48 @@ import { OPERATOR } from "@/lib/site"
 import { priceText } from "@/lib/price"
 import { memo, useEffect, useMemo, useRef, useState } from "react"
 import Link from "@/components/Link"
-import { useRouter } from "next/navigation"
+import { useRouter, useLocale, useT } from "./LocaleProvider"
 import Photo from "./Photo"
 import SalonMap from "./SalonMap"
 import FavButton from "./FavButton"
 import { useCatalog } from "./CatalogProvider"
 import Image from "@/components/Image"
-import { de } from "@/lib/fr"
+import { fmtDate } from "@/lib/i18n"
+import { duration, openLabel } from "@/lib/salon-i18n"
+import listing, { num } from "@/messages/listing"
 import { scrollBehavior } from "@/lib/motion"
 import { VerifiedMark } from "./VerifiedBadge"
+import TrackSearch from "./TrackSearch"
 
 const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n)
+// Labels are keys of messages/listing.js.
 const SORTS = [
-  { k: "note", l: "Mieux notés" },
-  { k: "avis", l: "Plus d'avis" },
-  { k: "prixA", l: "Prix croissant" },
-  { k: "prixD", l: "Prix décroissant" },
-  { k: "dispo", l: "Disponibilité" },
+  { k: "note", l: "sortNote" },
+  { k: "avis", l: "sortReviews" },
+  { k: "prixA", l: "sortPriceAsc" },
+  { k: "prixD", l: "sortPriceDesc" },
+  { k: "dispo", l: "sortDispo" },
 ]
 // One option per metric (single-select). "Date précise" reveals the calendar.
 const FILT_METRICS = [
-  { key: "dispo", label: "Disponibilité", opts: [["any", "Toutes"], ["today", "Aujourd'hui"], ["tmrw", "Demain"], ["wkend", "Ce week-end"], ["week", "Cette semaine"], ["date", "Date précise"]] },
-  { key: "note", label: "Note minimale", opts: [[0, "Toutes"], [4, "4 et +"], [4.5, "4,5 et +"]] },
-  { key: "budget", label: "Budget", opts: [["any", "Tous les prix"], ["lo", "Moins de 25 TND"], ["mid", "25 – 35 TND"]] },
+  { key: "dispo", label: "fDispo", opts: [["any", "optAll"], ["today", "optToday"], ["tmrw", "optTomorrow"], ["wkend", "optWeekend"], ["week", "optWeek"], ["date", "optDate"]] },
+  { key: "note", label: "fNote", opts: [[0, "optAll"], [4, "rate4"], [4.5, "rate45"]] },
+  { key: "budget", label: "fBudget", opts: [["any", "budgetAny"], ["lo", "budgetLo"], ["mid", "budgetMid"]] },
 ]
+/** "12 TND" in the page's language; French prints the figure as it always did. */
+const money = (t, locale, n) => t("price", { n: locale === "fr" ? n : num(locale, n) })
 const DEFAULTS = { dispo: "any", date: null, note: 0, budget: "any", sort: "note" }
 
 /* Mini month calendar for the "Date précise" option. */
 function DateCal({ value, onPick }) {
+  const locale = useLocale()
+  const t = useT(listing)
   const [ym, setYm] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() } })
   const today = new Date(); today.setHours(0, 0, 0, 0)
   const daysIn = new Date(ym.y, ym.m + 1, 0).getDate()
   const startWd = (new Date(ym.y, ym.m, 1).getDay() + 6) % 7
   const iso = (d) => `${ym.y}-${String(ym.m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`
-  const label = new Date(ym.y, ym.m, 1).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })
+  const label = fmtDate(locale, new Date(ym.y, ym.m, 1), { month: "long", year: "numeric" })
   const cells = []
   for (let i = 0; i < startWd; i++) cells.push(null)
   for (let d = 1; d <= daysIn; d++) cells.push(d)
@@ -46,12 +54,12 @@ function DateCal({ value, onPick }) {
   return (
     <div style={{ background: "var(--bg)", border: "1px solid var(--line)", borderRadius: 12, padding: 12 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-        <button type="button" aria-label="Mois précédent" onClick={() => nav(-1)} disabled={!canPrev} style={{ ...navBtn, opacity: canPrev ? 1 : 0.4 }}>‹</button>
+        <button type="button" aria-label={t("prevMonth")} onClick={() => nav(-1)} disabled={!canPrev} style={{ ...navBtn, opacity: canPrev ? 1 : 0.4 }}><span className="flip-rtl">‹</span></button>
         <div aria-live="polite" style={{ flex: 1, textAlign: "center", fontSize: 12.5, fontWeight: 700, textTransform: "capitalize", color: "var(--ink)" }}>{label}</div>
-        <button type="button" aria-label="Mois suivant" onClick={() => nav(1)} style={navBtn}>›</button>
+        <button type="button" aria-label={t("nextMonth")} onClick={() => nav(1)} style={navBtn}><span className="flip-rtl">›</span></button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 2, fontSize: 10, color: "var(--faint)", fontWeight: 800, textAlign: "center", marginBottom: 3 }}>
-        {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => <div key={i}>{d}</div>)}
+        {t("weekInitials").split(",").map((d, i) => <div key={i}>{d}</div>)}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 2 }}>
         {cells.map((d, i) => {
@@ -81,16 +89,17 @@ function PageCell({ n, children, active, disabled, apiMode, href, onPage }) {
 }
 
 function Pagination({ pageNow, pagesTotal, apiMode, basePath, onPage }) {
+  const t = useT(listing)
   if (pagesTotal <= 1) return null
   const nums = []
   for (let i = 1; i <= pagesTotal; i++) nums.push(i)
   const href = (n) => (n === 1 ? basePath : `${basePath}/page-${n}`)
   const cell = { apiMode, href, onPage }
   return (
-    <nav aria-label="Pagination" style={{ display: "flex", gap: 6, alignItems: "center", justifyContent: "center", flexWrap: "wrap", marginTop: 24 }}>
-      <PageCell {...cell} n={pageNow - 1} disabled={pageNow <= 1}>‹ Précédent</PageCell>
+    <nav aria-label={t("pagination")} style={{ display: "flex", gap: 6, alignItems: "center", justifyContent: "center", flexWrap: "wrap", marginTop: 24 }}>
+      <PageCell {...cell} n={pageNow - 1} disabled={pageNow <= 1}><span className="flip-rtl">‹</span> {t("prev")}</PageCell>
       {nums.map((n) => <PageCell {...cell} key={n} n={n} active={n === pageNow}>{n}</PageCell>)}
-      <PageCell {...cell} n={pageNow + 1} disabled={pageNow >= pagesTotal}>Suivant ›</PageCell>
+      <PageCell {...cell} n={pageNow + 1} disabled={pageNow >= pagesTotal}>{t("next")} <span className="flip-rtl">›</span></PageCell>
     </nav>
   )
 }
@@ -99,6 +108,8 @@ function Pagination({ pageNow, pagesTotal, apiMode, basePath, onPage }) {
 /* memo: hovering a row or a pin re-renders the page (hoverSlug); only the two
    rows whose `active` flips need to follow. */
 const SalonRow = memo(function SalonRow({ s, catSlugs, active, onHover, first = false }) {
+  const locale = useLocale()
+  const t = useT(listing)
   const [tab, setTab] = useState(null)
   const all = s.serviceGroups.flatMap((g) => g.rows)
   // Show what the visitor came for: on /coiffure-femme the card lists the
@@ -119,15 +130,15 @@ const SalonRow = memo(function SalonRow({ s, catSlugs, active, onHover, first = 
       style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 14, padding: 14 }}
     >
       <div className="salon-top">
-        <div className="salon-photo" style={{ position: "relative" }}><Photo label={`Photo — ${s.name}`}>{s.logo && <Image src={s.logo} fill sizes="(max-width: 560px) 100vw, 200px" preload={first} style={{ objectFit: "cover" }} alt={`Photo — ${s.name}`} />}</Photo><FavButton slug={s.slug} name={s.name} variant="icon" size={34} /></div>
+        <div className="salon-photo" style={{ position: "relative" }}><Photo label={t("photoOf", { name: s.name })}>{s.logo && <Image src={s.logo} fill sizes="(max-width: 560px) 100vw, 200px" preload={first} style={{ objectFit: "cover" }} alt={t("photoOf", { name: s.name })} />}</Photo><FavButton slug={s.slug} name={s.name} variant="icon" size={34} /></div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
             {/* H3: each salon is a section under the page's H2 (H1 → H2 → H3). */}
             <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, lineHeight: 1.3 }}>
               <Link href={`/salon/${s.slug}`} style={{ color: "var(--ink)" }}>{s.name}</Link>
-              {s.verified && <VerifiedMark size={15} style={{ marginLeft: 6 }} />}
+              {s.verified && <VerifiedMark size={15} style={{ marginInlineStart: 6 }} />}
             </h3>
-            <span style={{ whiteSpace: "nowrap" }}><span style={{ fontSize: 12.5, fontWeight: 800, color: "var(--ink)" }}>★ {s.rate}</span> <span style={{ fontSize: 12, color: "var(--faint)" }}>({s.rev})</span></span>
+            <span style={{ whiteSpace: "nowrap" }}><span style={{ fontSize: 12.5, fontWeight: 800, color: "var(--ink)" }}>★ {num(locale, s.rate)}</span> <span style={{ fontSize: 12, color: "var(--faint)" }}>({s.rev})</span></span>
           </div>
           <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 2 }}>{[s.address, s.area].filter(Boolean).join(" · ")}</div>
           <div style={{ display: "flex", gap: 5, marginTop: 8, flexWrap: "wrap" }}>
@@ -137,39 +148,39 @@ const SalonRow = memo(function SalonRow({ s, catSlugs, active, onHover, first = 
           </div>
           <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 9, flexWrap: "wrap" }}>
             {from > 0 ? (
-              <span style={{ fontSize: 12, color: "var(--muted)" }}>dès <span style={{ fontWeight: 800, color: "var(--ink)" }}>{from} TND</span></span>
+              <span style={{ fontSize: 12, color: "var(--muted)" }}>{t("fromWord")} <span style={{ fontWeight: 800, color: "var(--ink)" }}>{money(t, locale, from)}</span></span>
             ) : (
-              <span style={{ fontSize: 12, color: "var(--muted)" }}>Prix sur devis</span>
+              <span style={{ fontSize: 12, color: "var(--muted)" }}>{t("onQuote")}</span>
             )}
             {/* Green only when the doors are actually open now. */}
-            <span style={{ fontSize: 10.5, fontWeight: 800, borderRadius: 999, padding: "3px 9px", background: s.open ? "var(--green-soft)" : "var(--accent-soft)", color: s.open ? "var(--green)" : "var(--muted-2)" }}>{s.slotLabel}</span>
+            <span style={{ fontSize: 10.5, fontWeight: 800, borderRadius: 999, padding: "3px 9px", background: s.open ? "var(--green-soft)" : "var(--accent-soft)", color: s.open ? "var(--green)" : "var(--muted-2)" }}>{openLabel(locale, s.slotLabel)}</span>
             <span style={{ flex: 1 }} />
             {/* Each card links to the same 2 routes several times; only the
                 salon-name link prefetches, so 20 cards don't fire ~100 requests. */}
             {/* A vitrine salon (not on Rezervy yet) is shown, not booked. */}
             {s.preview ? (
-              <Link href={`/salon/${s.slug}`} prefetch={false} style={{ border: "1px solid var(--line-2)", color: "var(--ink)", borderRadius: 10, padding: "9px 17px", fontWeight: 700, fontSize: 12.5, whiteSpace: "nowrap", flex: "none" }}>Voir le salon</Link>
+              <Link href={`/salon/${s.slug}`} prefetch={false} style={{ border: "1px solid var(--line-2)", color: "var(--ink)", borderRadius: 10, padding: "9px 17px", fontWeight: 700, fontSize: 12.5, whiteSpace: "nowrap", flex: "none" }}>{t("seeSalon")}</Link>
             ) : (
-              <Link href={`/salon/${s.slug}/reserver`} prefetch={false} style={{ background: "var(--gold)", border: "none", color: "var(--on-gold)", borderRadius: 10, padding: "9px 17px", fontWeight: 700, fontSize: 12.5, whiteSpace: "nowrap", flex: "none" }} className="btn-gold">Réserver</Link>
+              <Link href={`/salon/${s.slug}/reserver`} prefetch={false} style={{ background: "var(--gold)", border: "none", color: "var(--on-gold)", borderRadius: 10, padding: "9px 17px", fontWeight: 700, fontSize: 12.5, whiteSpace: "nowrap", flex: "none" }} className="btn-gold">{t("book")}</Link>
             )}
           </div>
         </div>
       </div>
       <div style={{ display: "flex", gap: 16, marginTop: 11, borderTop: "1px solid var(--line-soft)", paddingTop: 9 }}>
-        <button onClick={() => setTab(tab === "svc" ? null : "svc")} style={{ fontSize: 12.5, fontWeight: 700, color: tab === "svc" ? "var(--gold-dark)" : "var(--muted)", background: "none", border: "none", display: "flex", gap: 5, alignItems: "center" }}>Services <span style={{ fontSize: 9 }}>{tab === "svc" ? "▲" : "▼"}</span></button>
-        <button onClick={() => setTab(tab === "rev" ? null : "rev")} style={{ fontSize: 12.5, fontWeight: 700, color: tab === "rev" ? "var(--gold-dark)" : "var(--muted)", background: "none", border: "none", display: "flex", gap: 5, alignItems: "center" }}>Avis <span style={{ fontSize: 9 }}>{tab === "rev" ? "▲" : "▼"}</span></button>
+        <button onClick={() => setTab(tab === "svc" ? null : "svc")} style={{ fontSize: 12.5, fontWeight: 700, color: tab === "svc" ? "var(--gold-dark)" : "var(--muted)", background: "none", border: "none", display: "flex", gap: 5, alignItems: "center" }}>{t("servicesTab")} <span style={{ fontSize: 9 }}>{tab === "svc" ? "▲" : "▼"}</span></button>
+        <button onClick={() => setTab(tab === "rev" ? null : "rev")} style={{ fontSize: 12.5, fontWeight: 700, color: tab === "rev" ? "var(--gold-dark)" : "var(--muted)", background: "none", border: "none", display: "flex", gap: 5, alignItems: "center" }}>{t("reviewsTab")} <span style={{ fontSize: 9 }}>{tab === "rev" ? "▲" : "▼"}</span></button>
       </div>
       {tab === "svc" && (
         <div style={{ marginTop: 8, background: "var(--bg)", borderRadius: 12, padding: "4px 14px" }}>
           {top.map((ts) => (
             <div key={ts.n} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 0", borderBottom: "1px solid var(--line-soft)", fontSize: 12.5 }}>
               <div style={{ minWidth: 0, flex: 1, fontWeight: 600 }}>{ts.n}</div>
-              <div style={{ color: "var(--muted)", fontSize: 11.5, whiteSpace: "nowrap" }}>{ts.d}</div>
-              <div style={{ fontWeight: 800, whiteSpace: "nowrap" }}>{priceText(ts.p)}</div>
-              {!s.preview && <Link href={`/salon/${s.slug}/reserver?svc=${encodeURIComponent(ts.id)}`} prefetch={false} style={{ fontSize: 11.5, color: "var(--gold-dark)", fontWeight: 700, whiteSpace: "nowrap" }}>Réserver</Link>}
+              <div style={{ color: "var(--muted)", fontSize: 11.5, whiteSpace: "nowrap" }}>{duration(locale, ts.d)}</div>
+              <div style={{ fontWeight: 800, whiteSpace: "nowrap" }}>{priceText(ts.p, locale)}</div>
+              {!s.preview && <Link href={`/salon/${s.slug}/reserver?svc=${encodeURIComponent(ts.id)}`} prefetch={false} style={{ fontSize: 11.5, color: "var(--gold-dark)", fontWeight: 700, whiteSpace: "nowrap" }}>{t("book")}</Link>}
             </div>
           ))}
-          <Link href={`/salon/${s.slug}`} prefetch={false} style={{ display: "block", fontSize: 11.5, color: "var(--gold-dark)", fontWeight: 600, padding: "8px 0" }}>Voir tous les services →</Link>
+          <Link href={`/salon/${s.slug}`} prefetch={false} style={{ display: "block", fontSize: 11.5, color: "var(--gold-dark)", fontWeight: 600, padding: "8px 0" }}>{t("allServices")} <span className="flip-rtl">→</span></Link>
         </div>
       )}
       {tab === "rev" && (
@@ -180,12 +191,12 @@ const SalonRow = memo(function SalonRow({ s, catSlugs, active, onHover, first = 
                 <span style={{ fontWeight: 800 }}>{tr.n}</span>
                 <span style={{ color: "var(--amber)", letterSpacing: 1, fontSize: 10.5 }}>{stars(tr.starsNum)}</span>
                 <span style={{ flex: 1 }} />
-                <span style={{ color: "var(--muted)" }}>{tr.date}</span>
+                <span style={{ color: "var(--muted)" }}>{locale !== "fr" && tr.at ? fmtDate(locale, tr.at, { day: "numeric", month: "short", year: "numeric" }) : tr.date}</span>
               </div>
               <div style={{ fontSize: 12, color: "var(--muted-2)", lineHeight: 1.6, marginTop: 3 }}>{tr.txt}</div>
             </div>
           ))}
-          <Link href={`/salon/${s.slug}`} prefetch={false} style={{ display: "block", fontSize: 11.5, color: "var(--gold-dark)", fontWeight: 600, padding: "8px 0" }}>{s.rev > 1 ? `Voir les ${s.rev} avis` : "Voir l’avis"} →</Link>
+          <Link href={`/salon/${s.slug}`} prefetch={false} style={{ display: "block", fontSize: 11.5, color: "var(--gold-dark)", fontWeight: 600, padding: "8px 0" }}>{t("seeReviews", { n: s.rev })} <span className="flip-rtl">→</span></Link>
         </div>
       )}
     </div>
@@ -194,6 +205,8 @@ const SalonRow = memo(function SalonRow({ s, catSlugs, active, onHover, first = 
 
 export default function CityView({ salons, mapSalons, cat, city, page = 1, totalPages = 1, total = 0, basePath, live = [] }) {
   const router = useRouter()
+  const locale = useLocale()
+  const t = useT(listing)
   const { categories, cities, categoryChildren, categoryParent } = useCatalog()
   const TOP_NAME = Object.fromEntries(categories.map((c) => [c.slug, c.name]))
   const children = categoryChildren(cat.slug)
@@ -251,6 +264,7 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
     if (applied.note) p.set("note", String(applied.note))
     if (applied.budget !== "any") p.set("budget", applied.budget)
     if (bounds) p.set("bounds", `${bounds.n},${bounds.s},${bounds.e},${bounds.w}`)
+    if (locale !== "fr") p.set("lang", locale)
     return p.toString()
   }
   // Only the latest request may update the list: filters and the map area can
@@ -327,8 +341,10 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
   }, [filtOpen, drawer])
 
   const cityOpts = cityBrowsing ? cities : cities.filter((c) => c.name.toLowerCase().includes(cityQ.trim().toLowerCase()))
-  const dateLabel = applied.dispo === "date" && applied.date ? new Date(applied.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : null
-  const pillSummary = dateLabel ? `Le ${dateLabel}` : (filtCount > 0 ? `${filtCount} filtre${filtCount > 1 ? "s" : ""}` : "À tout moment")
+  const dateLabel = applied.dispo === "date" && applied.date ? fmtDate(locale, applied.date, { day: "numeric", month: "short" }) : null
+  const pillSummary = dateLabel ? t("onDate", { d: dateLabel }) : (filtCount > 0 ? t("filtersN", { n: filtCount }) : t("anyTime"))
+  /** The browsed category, as the sentences below name it. */
+  const words = { cat: cat.name, lower: cat.lower || cat.name.toLowerCase(), city: city.name }
 
   // Typed search hits the backend suggest index (categories / prestations /
   // établissements, 4/8/5 budget, 17 max). Debounced + per-session query cache;
@@ -344,7 +360,7 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
     if (hit) { setSearchResults(hit); return }
     let alive = true
     const t = setTimeout(() => {
-      fetch(`/api/suggest?q=${encodeURIComponent(term)}`)
+      fetch(`/api/suggest?q=${encodeURIComponent(term)}&lang=${locale}`)
         .then((r) => (r.ok ? r.json() : SUGGEST_EMPTY))
         .then((d) => {
           if (!alive) return
@@ -356,7 +372,7 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
         .catch(() => {})
     }, 200)
     return () => { alive = false; clearTimeout(t) }
-  }, [q, searchOpen, cat.name])
+  }, [q, searchOpen, cat.name, locale])
   const submitSearch = () => {
     const r = searchResults
     if (q.trim()) {
@@ -376,15 +392,15 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
   })
   const secLabel = { fontSize: 11, color: "var(--muted)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em" }
   /** A button that looks like plain text (rows, "Tout effacer", "×"). */
-  const bare = { background: "transparent", border: "none", padding: 0, font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer" }
+  const bare = { background: "transparent", border: "none", padding: 0, font: "inherit", color: "inherit", textAlign: "start", cursor: "pointer" }
 
   const FilterPanel = () => (
     <>
       {FILT_METRICS.map((m) => (
         <div key={m.key} style={{ marginBottom: 14 }}>
-          <div id={`f-${m.key}`} style={secLabel}>{m.label}</div>
+          <div id={`f-${m.key}`} style={secLabel}>{t(m.label)}</div>
           <div role="group" aria-labelledby={`f-${m.key}`} style={{ display: "flex", gap: 6, marginTop: 7, flexWrap: "wrap" }}>
-            {m.opts.map(([v, l]) => <button type="button" key={String(v)} aria-pressed={draft[m.key] === v} onClick={() => setDraftField(m.key, v)} style={chip(draft[m.key] === v)}>{l}</button>)}
+            {m.opts.map(([v, l]) => <button type="button" key={String(v)} aria-pressed={draft[m.key] === v} onClick={() => setDraftField(m.key, v)} style={chip(draft[m.key] === v)}>{t(l)}</button>)}
           </div>
           {m.key === "dispo" && draft.dispo === "date" && (
             <div style={{ marginTop: 10 }}><DateCal value={draft.date || null} onPick={(iso) => setDraft((d) => ({ ...d, date: iso }))} /></div>
@@ -392,9 +408,9 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
         </div>
       ))}
       <div style={{ marginBottom: 8 }}>
-        <div id="f-sort" style={secLabel}>Trier par</div>
+        <div id="f-sort" style={secLabel}>{t("sortBy")}</div>
         <div role="group" aria-labelledby="f-sort" style={{ display: "flex", gap: 6, marginTop: 7, flexWrap: "wrap" }}>
-          {SORTS.map((s) => <button type="button" key={s.k} aria-pressed={draft.sort === s.k} onClick={() => setDraftField("sort", s.k)} style={chip(draft.sort === s.k)}>{s.l}</button>)}
+          {SORTS.map((s) => <button type="button" key={s.k} aria-pressed={draft.sort === s.k} onClick={() => setDraftField("sort", s.k)} style={chip(draft.sort === s.k)}>{t(s.l)}</button>)}
         </div>
       </div>
     </>
@@ -422,17 +438,17 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
     // On focus, before typing: only the categories (already loaded with the site).
     if (browsing) return (
       <>
-        <SGroup>Catégories</SGroup>
-        {categories.map((c) => <SRow key={c.slug} t="cat" label={c.name} sub="Catégorie" active={c.slug === cat.slug || c.slug === cat.top} onClick={() => goNode(c.slug)} />)}
+        <SGroup>{t("groupCats")}</SGroup>
+        {categories.map((c) => <SRow key={c.slug} t="cat" label={c.name} sub={t("catSub")} active={c.slug === cat.slug || c.slug === cat.top} onClick={() => goNode(c.slug)} />)}
       </>
     )
     const { cats, subs, estabs } = searchResults
-    if (!cats.length && !subs.length && !estabs.length) return <div style={{ padding: "18px 16px", fontSize: 13, color: "var(--muted)" }}>Aucun résultat pour « {term} ».</div>
+    if (!cats.length && !subs.length && !estabs.length) return <div style={{ padding: "18px 16px", fontSize: 13, color: "var(--muted)" }}>{t("noResults", { q: term })}</div>
     return (
       <>
-        {cats.length > 0 && <><SGroup>Catégories</SGroup>{cats.map((c) => <SRow key={c.slug} t="cat" label={c.name} sub="Catégorie" active={c.slug === cat.slug} onClick={() => goNode(c.slug)} />)}</>}
-        {subs.length > 0 && <><SGroup>Prestations</SGroup>{subs.map((n) => <SRow key={n.slug} t="sub" label={n.name} sub={n.topName || TOP_NAME[n.top]} active={n.slug === cat.slug} onClick={() => goNode(n.slug)} />)}</>}
-        {estabs.length > 0 && <><SGroup>Établissements</SGroup>{estabs.map((s) => <SRow key={s.slug} t="est" label={s.name} sub={s.sub || "Salon"} onClick={() => pickEstab(s.slug)} />)}</>}
+        {cats.length > 0 && <><SGroup>{t("groupCats")}</SGroup>{cats.map((c) => <SRow key={c.slug} t="cat" label={c.name} sub={t("catSub")} active={c.slug === cat.slug} onClick={() => goNode(c.slug)} />)}</>}
+        {subs.length > 0 && <><SGroup>{t("groupSubs")}</SGroup>{subs.map((n) => <SRow key={n.slug} t="sub" label={n.name} sub={n.topName || TOP_NAME[n.top]} active={n.slug === cat.slug} onClick={() => goNode(n.slug)} />)}</>}
+        {estabs.length > 0 && <><SGroup>{t("groupEstabs")}</SGroup>{estabs.map((s) => <SRow key={s.slug} t="est" label={s.name} sub={s.sub || t("estabSub")} onClick={() => pickEstab(s.slug)} />)}</>}
       </>
     )
   }
@@ -453,15 +469,17 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
 
   return (
     <>
+      {/* A category × city page is where most searches end: counted as one. */}
+      {page === 1 && <TrackSearch category={cat.slug} city={city.slug} results={total} />}
       {/* ══════════ DESKTOP search + filter ══════════ */}
       <div className="cv-desktop">
         <div className="city-gutter" style={{ display: "flex", gap: 16, alignItems: "stretch", paddingTop: 20, paddingBottom: 14 }}>
           <div style={{ position: "relative", flex: 1.1 }}>
-            <label htmlFor="cv-q" style={{ position: "absolute", top: -8, left: 13, background: "var(--bg)", padding: "0 5px", fontSize: 12, color: "var(--muted-2)", fontWeight: 500, zIndex: 2 }}>Que cherchez-vous ?</label>
+            <label htmlFor="cv-q" style={{ position: "absolute", top: -8, insetInlineStart: 13, background: "var(--bg)", padding: "0 5px", fontSize: 12, color: "var(--muted-2)", fontWeight: 500, zIndex: 2 }}>{t("whatLabel")}</label>
             <div style={{ display: "flex", alignItems: "center", gap: 11, border: `1px solid ${searchOpen ? "var(--gold)" : "var(--line-strong)"}`, borderRadius: 10, padding: "15px 16px", background: "var(--card)" }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2.1" strokeLinecap="round"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3" /></svg>
-              <input id="cv-q" className="shell-input" value={q} onChange={(e) => { setQ(e.target.value); setSearchOpen(true) }} onFocus={(e) => { setSearchOpen(true); setCityOpen(false); e.target.select() }} onKeyDown={(e) => e.key === "Enter" && submitSearch()} placeholder="Prestation, salon, catégorie…" style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none", fontSize: 15, fontWeight: 500, color: "var(--ink)", padding: 0 }} />
-              {browsing ? <span aria-hidden="true" style={{ fontSize: 10, color: "var(--muted)" }}>▼</span> : <button type="button" aria-label="Effacer la recherche" onClick={() => setQ("")} style={{ ...bare, color: "var(--muted)", fontSize: 16, lineHeight: 1 }}>×</button>}
+              <input id="cv-q" className="shell-input" value={q} onChange={(e) => { setQ(e.target.value); setSearchOpen(true) }} onFocus={(e) => { setSearchOpen(true); setCityOpen(false); e.target.select() }} onKeyDown={(e) => e.key === "Enter" && submitSearch()} placeholder={t("whatPlaceholder")} style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none", fontSize: 15, fontWeight: 500, color: "var(--ink)", padding: 0 }} />
+              {browsing ? <span aria-hidden="true" style={{ fontSize: 10, color: "var(--muted)" }}>▼</span> : <button type="button" aria-label={t("clearSearch")} onClick={() => setQ("")} style={{ ...bare, color: "var(--muted)", fontSize: 16, lineHeight: 1 }}>×</button>}
             </div>
             {searchOpen && (
               <>
@@ -473,7 +491,7 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
             )}
           </div>
           <div style={{ position: "relative", flex: 1.1 }}>
-            <label htmlFor="cv-city" style={{ position: "absolute", top: -8, left: 13, background: "var(--bg)", padding: "0 5px", fontSize: 12, color: "var(--muted-2)", fontWeight: 500, zIndex: 2 }}>Où ?</label>
+            <label htmlFor="cv-city" style={{ position: "absolute", top: -8, insetInlineStart: 13, background: "var(--bg)", padding: "0 5px", fontSize: 12, color: "var(--muted-2)", fontWeight: 500, zIndex: 2 }}>{t("whereLabel")}</label>
             <div style={{ display: "flex", alignItems: "center", gap: 11, border: "1px solid var(--line-strong)", borderRadius: 10, padding: "15px 16px", background: "var(--card)" }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
               <input id="cv-city" className="shell-input" value={cityQ} onChange={(e) => setCityQ(e.target.value)} onFocus={(e) => { setCityOpen(true); setSearchOpen(false); e.target.select() }} placeholder={city.name} style={{ background: "transparent", border: "none", outline: "none", fontSize: 15, fontWeight: 500, color: "var(--ink)", width: "100%", padding: 0 }} />
@@ -482,11 +500,11 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
             {cityOpen && (
               <>
                 <div onClick={() => { setCityOpen(false); setCityQ(city.name) }} style={{ position: "fixed", inset: 0, zIndex: 19 }} />
-                <div className="autocomplete-scroll" style={{ position: "absolute", top: "calc(100% + 8px)", left: 0, minWidth: 250, maxHeight: 320, overflowY: "auto", background: "var(--card)", border: "1px solid var(--line-2)", borderRadius: 12, boxShadow: "0 16px 40px var(--shadow)", zIndex: 20 }}>
+                <div className="autocomplete-scroll" style={{ position: "absolute", top: "calc(100% + 8px)", insetInlineStart: 0, minWidth: 250, maxHeight: 320, overflowY: "auto", background: "var(--card)", border: "1px solid var(--line-2)", borderRadius: 12, boxShadow: "0 16px 40px var(--shadow)", zIndex: 20 }}>
                   {cityOpts.map((c) => (
                     <button type="button" key={c.slug} onClick={() => { setCityOpen(false); setCityQ(""); goCity(c.slug) }} className="row-hover" style={{ ...bare, width: "100%", padding: "11px 16px", fontSize: 14, display: "flex", gap: 8, alignItems: "baseline", whiteSpace: "nowrap" }}>
                       <span style={{ fontWeight: c.slug === city.slug ? 800 : 500, color: c.slug === city.slug ? "var(--gold-dark)" : "var(--ink)" }}>{c.name}</span>
-                      <span style={{ fontSize: 12, color: "var(--faint)" }}>{c.total} salon{c.total > 1 ? "s" : ""}</span>
+                      <span style={{ fontSize: 12, color: "var(--faint)" }}>{t("salons", { n: c.total })}</span>
                     </button>
                   ))}
                 </div>
@@ -495,7 +513,7 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
           </div>
           <button onClick={submitSearch} className="btn-gold" style={{ background: "var(--gold)", color: "var(--on-gold)", border: "none", borderRadius: 10, padding: "0 26px", display: "flex", alignItems: "center", gap: 10, fontSize: 15, fontWeight: 700, cursor: "pointer", flex: "none" }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3" /></svg>
-            Rechercher
+            {t("search")}
           </button>
         </div>
 
@@ -503,7 +521,7 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
           <div style={{ position: "relative", flex: "none" }}>
             <button type="button" aria-haspopup="dialog" aria-expanded={filtOpen} onClick={() => { if (!filtOpen) openFilters(); setFiltOpen((o) => !o) }} style={{ font: "inherit", display: "flex", alignItems: "center", gap: 8, padding: "9px 16px", cursor: "pointer", borderRadius: 999, border: `1px solid ${filtCount ? "var(--accent-line)" : "var(--line-2)"}`, background: filtCount ? "var(--accent-soft)" : "var(--card)" }}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold-dark)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 3H2l8 9.5V19l4 2v-8.5z" /></svg>
-              <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--ink)", whiteSpace: "nowrap" }}>Filtres & tri</span>
+              <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--ink)", whiteSpace: "nowrap" }}>{t("filtersSort")}</span>
               {filtCount > 0 && <span style={{ background: "var(--gold)", color: "var(--on-gold)", fontSize: 10.5, fontWeight: 800, borderRadius: 999, padding: "1px 7px" }}>{filtCount}</span>}
             </button>
             {filtOpen && (
@@ -511,24 +529,24 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
                 {/* Off-canvas drawer: full viewport height, own scroll area and a
                     footer always in view — no page scrolling to reach Appliquer. */}
                 <div onClick={() => setFiltOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(0,0,0,0.35)", backdropFilter: "blur(2px)" }} />
-                <aside className="filter-drawer" role="dialog" aria-modal="true" aria-labelledby="cv-filters-title" style={{ position: "fixed", top: 0, right: 0, bottom: 0, width: 370, maxWidth: "92vw", background: "var(--card)", borderLeft: "1px solid var(--line-2)", boxShadow: "-24px 0 60px var(--shadow-strong)", zIndex: 81, display: "flex", flexDirection: "column" }}>
+                <aside className="filter-drawer" role="dialog" aria-modal="true" aria-labelledby="cv-filters-title" style={{ position: "fixed", top: 0, insetInlineEnd: 0, bottom: 0, width: 370, maxWidth: "92vw", background: "var(--card)", borderInlineStart: "1px solid var(--line-2)", boxShadow: `${locale === "ar" ? "" : "-"}24px 0 60px var(--shadow-strong)`, zIndex: 81, display: "flex", flexDirection: "column" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 18px", borderBottom: "1px solid var(--line-soft)", flex: "none" }}>
-                    <h2 id="cv-filters-title" className="serif" style={{ fontSize: 18, flex: 1, margin: 0, fontWeight: 400 }}>Filtres & tri</h2>
-                    <button type="button" onClick={() => setFiltOpen(false)} aria-label="Fermer les filtres" style={{ width: 32, height: 32, borderRadius: 9, border: "1px solid var(--line-2)", background: "var(--card)", color: "var(--ink)", fontSize: 15, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>×</button>
+                    <h2 id="cv-filters-title" className="serif" style={{ fontSize: 18, flex: 1, margin: 0, fontWeight: 400 }}>{t("filtersSort")}</h2>
+                    <button type="button" onClick={() => setFiltOpen(false)} aria-label={t("closeFilters")} style={{ width: 32, height: 32, borderRadius: 9, border: "1px solid var(--line-2)", background: "var(--card)", color: "var(--ink)", fontSize: 15, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>×</button>
                   </div>
                   <div className="autocomplete-scroll" style={{ flex: 1, overflowY: "auto", padding: "16px 18px" }}>
                     {FilterPanel()}
                   </div>
                   <div style={{ display: "flex", gap: 9, alignItems: "center", borderTop: "1px solid var(--line-soft)", padding: "13px 18px", flex: "none", background: "var(--card)" }}>
-                    <button type="button" onClick={clearDraft} style={{ ...bare, fontSize: 12.5, color: "var(--muted)", fontWeight: 600 }}>Tout effacer</button>
+                    <button type="button" onClick={clearDraft} style={{ ...bare, fontSize: 12.5, color: "var(--muted)", fontWeight: 600 }}>{t("clearAll")}</button>
                     <div style={{ flex: 1 }} />
-                    <button onClick={applyFilters} className="btn-gold" style={{ background: "var(--gold)", color: "var(--on-gold)", border: "none", borderRadius: 10, padding: "11px 22px", fontWeight: 800, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" }}>Appliquer</button>
+                    <button onClick={applyFilters} className="btn-gold" style={{ background: "var(--gold)", color: "var(--on-gold)", border: "none", borderRadius: 10, padding: "11px 22px", fontWeight: 800, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" }}>{t("apply")}</button>
                   </div>
                 </aside>
               </>
             )}
           </div>
-          {showParent && <Link href={`/${parent.slug}/${city.slug}`} prefetch={false} style={{ ...chip(false), display: "inline-flex", alignItems: "center", gap: 5 }}><span aria-hidden="true" style={{ fontSize: 13 }}>‹</span>{parent.name}</Link>}
+          {showParent && <Link href={`/${parent.slug}/${city.slug}`} prefetch={false} style={{ ...chip(false), display: "inline-flex", alignItems: "center", gap: 5 }}><span aria-hidden="true" className="flip-rtl" style={{ fontSize: 13 }}>‹</span>{parent.name}</Link>}
           {shownBadges.map((n) => (
             <Link key={n.slug} href={`/${n.slug}/${city.slug}`} prefetch={false} aria-current={n.slug === cat.slug ? "page" : undefined} style={chip(n.slug === cat.slug)}>{n.name}</Link>
           ))}
@@ -548,15 +566,15 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
         <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
           <button onClick={() => setDrawer("prest")} style={mtab}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold-dark)" strokeWidth="2" strokeLinecap="round"><path d="M4 6h16 M4 12h10 M4 18h6" /></svg>
-            Prestations {!cat.isTop && <span style={mbadge}>1</span>}
+            {t("prestations")} {!cat.isTop && <span style={mbadge}>1</span>}
           </button>
           <button onClick={() => setDrawer("map")} style={mtab}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold-dark)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 20l-6-3V4l6 3 6-3 6 3v13l-6-3-6 3z M9 7v13 M15 4v13" /></svg>
-            Carte
+            {t("map")}
           </button>
           <button onClick={() => { openFilters(); setDrawer("filt") }} style={mtab}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold-dark)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 3H2l8 9.5V19l4 2v-8.5z" /></svg>
-            Filtres {filtCount > 0 && <span style={mbadge}>{filtCount}</span>}
+            {t("filters")} {filtCount > 0 && <span style={mbadge}>{filtCount}</span>}
           </button>
         </div>
       </div>
@@ -565,32 +583,30 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
       <div className="city-gutter" style={{ borderTop: "1px solid var(--line-soft)", marginTop: 14, paddingTop: 4 }}>
         <div className="city-layout">
           <div className="city-list" style={{ minWidth: 0, paddingTop: 16 }}>
-            <h1 className="serif" style={{ fontSize: 24, margin: 0, fontWeight: 400 }}>{cat.name} à {city.name}</h1>
+            <h1 className="serif" style={{ fontSize: 24, margin: 0, fontWeight: 400 }}>{t("catInCity", words)}</h1>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 6 }}>
               <h2 style={{ fontSize: 14, margin: 0, fontWeight: 600, color: "var(--muted-2)" }}>
-                {count > 0
-                  ? <>Trouvez votre salon {de(cat.lower || cat.name.toLowerCase())} à {city.name} parmi {count} salon{count > 1 ? "s" : ""}</>
-                  : <>Aucun salon {de(cat.lower || cat.name.toLowerCase())} référencé à {city.name} pour le moment</>}
+                {count > 0 ? t("h2Find", { ...words, n: count }) : t("h2None", words)}
               </h2>
               {loading && <span style={{ fontSize: 13, color: "var(--muted)" }}>…</span>}
               {bounds && (
-                <button type="button" aria-label="Retirer la zone de la carte" onClick={() => setBounds(null)} className="pill" style={{ font: "inherit", display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 700, color: "var(--gold-dark)", background: "var(--accent-soft)", border: "1px solid var(--accent-line)", borderRadius: 999, padding: "4px 10px", cursor: "pointer" }}>Zone de la carte ✕</button>
+                <button type="button" aria-label={t("removeArea")} onClick={() => setBounds(null)} className="pill" style={{ font: "inherit", display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 700, color: "var(--gold-dark)", background: "var(--accent-soft)", border: "1px solid var(--accent-line)", borderRadius: 999, padding: "4px 10px", cursor: "pointer" }}>{t("areaChip")} ✕</button>
               )}
             </div>
 
             {results.length === 0 ? (
               <div style={{ textAlign: "center", padding: "72px 20px 90px" }}>
-                <div style={{ fontSize: 17, fontWeight: 700, color: "var(--muted)" }}>Aucun salon trouvé</div>
+                <div style={{ fontSize: 17, fontWeight: 700, color: "var(--muted)" }}>{t("noneFound")}</div>
                 {/* Filters can only explain an empty list when some are set. */}
                 {apiMode || bounds ? (
                   <>
-                    <div style={{ fontSize: 14, color: "var(--faint)", marginTop: 10 }}>Essayez de modifier vos filtres ou votre recherche.</div>
-                    <button onClick={() => { setApplied({ ...DEFAULTS }); setBounds(null) }} className="btn-outline" style={{ marginTop: 16, background: "transparent", border: "1px solid var(--accent-line)", color: "var(--gold-dark)", borderRadius: 10, padding: "9px 16px", fontWeight: 800, fontSize: 12.5 }}>Réinitialiser</button>
+                    <div style={{ fontSize: 14, color: "var(--faint)", marginTop: 10 }}>{t("tryFilters")}</div>
+                    <button onClick={() => { setApplied({ ...DEFAULTS }); setBounds(null) }} className="btn-outline" style={{ marginTop: 16, background: "transparent", border: "1px solid var(--accent-line)", color: "var(--gold-dark)", borderRadius: 10, padding: "9px 16px", fontWeight: 800, fontSize: 12.5 }}>{t("reset")}</button>
                   </>
                 ) : (
                   <>
-                    <div style={{ fontSize: 14, color: "var(--muted)", marginTop: 10 }}>Aucun salon {de(cat.lower || cat.name.toLowerCase())} n&apos;est encore référencé à {city.name}.</div>
-                    <Link href={`/${cat.slug}`} className="btn-outline" style={{ display: "inline-block", marginTop: 16, background: "transparent", border: "1px solid var(--accent-line)", color: "var(--gold-dark)", borderRadius: 10, padding: "9px 16px", fontWeight: 800, fontSize: 12.5 }}>Voir les autres villes</Link>
+                    <div style={{ fontSize: 14, color: "var(--muted)", marginTop: 10 }}>{t("noneYet", words)}</div>
+                    <Link href={`/${cat.slug}`} className="btn-outline" style={{ display: "inline-block", marginTop: 16, background: "transparent", border: "1px solid var(--accent-line)", color: "var(--gold-dark)", borderRadius: 10, padding: "9px 16px", fontWeight: 800, fontSize: 12.5 }}>{t("otherCities")}</Link>
                   </>
                 )}
               </div>
@@ -628,33 +644,33 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
       {/* ══════════ Mobile drawers ══════════ */}
       {drawer && (
         <div onClick={() => setDrawer(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 90 }}>
-          <div role="dialog" aria-modal="true" aria-label={{ search: "Rechercher", prest: "Prestations", map: "Carte des salons", filt: "Filtres et tri" }[drawer]} onClick={(e) => e.stopPropagation()} className="autocomplete-scroll" style={{ position: "fixed", left: 0, right: 0, bottom: 0, background: "var(--card)", borderRadius: "22px 22px 0 0", zIndex: 95, padding: "10px 20px 26px", maxHeight: "82vh", overflowY: "auto", boxShadow: "0 -16px 50px rgba(0,0,0,0.4)" }}>
+          <div role="dialog" aria-modal="true" aria-label={{ search: t("search"), prest: t("prestations"), map: t("mapAria"), filt: t("filtersSortDlg") }[drawer]} onClick={(e) => e.stopPropagation()} className="autocomplete-scroll" style={{ position: "fixed", left: 0, right: 0, bottom: 0, background: "var(--card)", borderRadius: "22px 22px 0 0", zIndex: 95, padding: "10px 20px 26px", maxHeight: "82vh", overflowY: "auto", boxShadow: "0 -16px 50px rgba(0,0,0,0.4)" }}>
             <div style={{ width: 38, height: 4, borderRadius: 99, background: "var(--line-strong)", margin: "8px auto 4px" }} />
 
             {drawer === "search" && (<>
-              <DrawerHead title="Rechercher" onClose={() => setDrawer(null)} />
+              <DrawerHead title={t("search")} closeLabel={t("close")} onClose={() => setDrawer(null)} />
               <div style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--bg)", border: `1px solid ${q ? "var(--gold)" : "var(--line-strong)"}`, borderRadius: 12, padding: "12px 14px", marginTop: 12 }}>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2.1" strokeLinecap="round"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3" /></svg>
-                <input aria-label="Catégorie, prestation ou salon" className="shell-input" value={q} onChange={(e) => setQ(e.target.value)} onFocus={(e) => e.target.select()} placeholder="Catégorie, prestation, salon…" style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none", fontSize: 14, fontWeight: 600, color: "var(--ink)", padding: 0 }} />
-                {!browsing && <button type="button" aria-label="Effacer la recherche" onClick={() => setQ("")} style={{ ...bare, color: "var(--muted)", fontSize: 17 }}>×</button>}
+                <input aria-label={t("mobileSearchAria")} className="shell-input" value={q} onChange={(e) => setQ(e.target.value)} onFocus={(e) => e.target.select()} placeholder={t("mobilePlaceholder")} style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none", fontSize: 14, fontWeight: 600, color: "var(--ink)", padding: 0 }} />
+                {!browsing && <button type="button" aria-label={t("clearSearch")} onClick={() => setQ("")} style={{ ...bare, color: "var(--muted)", fontSize: 17 }}>×</button>}
               </div>
               {!browsing ? (
                 <div style={{ marginTop: 6 }}>{ResultsList()}</div>
               ) : (<>
-                <div style={{ ...secLabel, marginTop: 16 }}>Catégorie</div>
+                <div style={{ ...secLabel, marginTop: 16 }}>{t("category")}</div>
                 <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
                   {categories.filter((c) => isLive(c.slug) || c.slug === cat.top).map((c) => <Link key={c.slug} href={`/${c.slug}/${city.slug}`} prefetch={false} style={{ ...chip(c.slug === cat.slug || c.slug === cat.top), fontWeight: c.slug === cat.top ? 800 : 600 }}>{c.name}</Link>)}
                 </div>
-                <div style={{ ...secLabel, marginTop: 16 }}>Ville</div>
+                <div style={{ ...secLabel, marginTop: 16 }}>{t("city")}</div>
                 <div style={{ display: "flex", gap: 8, alignItems: "center", background: "var(--bg)", border: "1px solid var(--line-strong)", borderRadius: 12, padding: "12px 14px", marginTop: 8 }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
-                  <input aria-label="Ville" className="shell-input" value={cityQ} onChange={(e) => setCityQ(e.target.value)} placeholder={city.name} style={{ background: "transparent", border: "none", outline: "none", fontSize: 13.5, fontWeight: 600, color: "var(--ink)", width: "100%", padding: 0 }} />
+                  <input aria-label={t("city")} className="shell-input" value={cityQ} onChange={(e) => setCityQ(e.target.value)} placeholder={city.name} style={{ background: "transparent", border: "none", outline: "none", fontSize: 13.5, fontWeight: 600, color: "var(--ink)", width: "100%", padding: 0 }} />
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
                   {cityOpts.map((c) => (
                     <button type="button" key={c.slug} onClick={() => { setDrawer(null); setCityQ(""); goCity(c.slug) }} style={{ ...bare, width: "100%", display: "flex", gap: 8, alignItems: "baseline", padding: "12px 6px", borderBottom: "1px solid var(--line-soft)" }}>
                       <span style={{ fontSize: 13.5, fontWeight: c.slug === city.slug ? 800 : 600, color: c.slug === city.slug ? "var(--gold-dark)" : "var(--ink)" }}>{c.name}</span>
-                      <span style={{ fontSize: 11.5, color: "var(--faint)" }}>{c.total} salon{c.total > 1 ? "s" : ""}</span>
+                      <span style={{ fontSize: 11.5, color: "var(--faint)" }}>{t("salons", { n: c.total })}</span>
                     </button>
                   ))}
                 </div>
@@ -662,11 +678,11 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
             </>)}
 
             {drawer === "prest" && (<>
-              <DrawerHead title={`Prestations — ${badgeOwner.name}`} onClose={() => setDrawer(null)} />
+              <DrawerHead title={t("prestationsOf", { name: badgeOwner.name })} closeLabel={t("close")} onClose={() => setDrawer(null)} />
               <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 12 }}>
                 {showParent && (
                   <Link href={`/${parent.slug}/${city.slug}`} prefetch={false} style={{ display: "flex", alignItems: "center", gap: 10, padding: "13px 14px", borderRadius: 12, border: "1px solid var(--line-2)", background: "var(--card)" }}>
-                    <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--gold-dark)", flex: 1 }}>‹ {parent.name}</span>
+                    <span style={{ fontSize: 13.5, fontWeight: 700, color: "var(--gold-dark)", flex: 1 }}><span className="flip-rtl">‹</span> {parent.name}</span>
                   </Link>
                 )}
                 {shownBadges.map((n) => (
@@ -678,7 +694,7 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
             </>)}
 
             {drawer === "map" && (<>
-              <DrawerHead title={`Salons à ${city.name}`} onClose={() => setDrawer(null)} />
+              <DrawerHead title={t("salonsIn", words)} closeLabel={t("close")} onClose={() => setDrawer(null)} />
               <div style={{ position: "relative", borderRadius: 14, overflow: "hidden", marginTop: 12, border: "1px solid var(--line-2)" }}>
                 <SalonMap salons={mapItems} height="52vh" onSearchArea={(b) => { setBounds(b); setDrawer(null) }} areaActive={!!bounds} onResetArea={() => setBounds(null)} activeSlug={activeSlug} onShowInList={(slug) => { setDrawer(null); setTimeout(() => focusSalon(slug), 260) }} />
               </div>
@@ -686,13 +702,13 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
 
             {drawer === "filt" && (<>
               <div style={{ display: "flex", alignItems: "center", marginTop: 10 }}>
-                <h2 className="serif" style={{ fontSize: 18, margin: 0, fontWeight: 400 }}>Filtres & tri</h2>
+                <h2 className="serif" style={{ fontSize: 18, margin: 0, fontWeight: 400 }}>{t("filtersSort")}</h2>
                 <div style={{ flex: 1 }} />
-                <button type="button" onClick={clearDraft} style={{ ...bare, fontSize: 12.5, color: "var(--muted)", fontWeight: 600, marginRight: 12 }}>Tout effacer</button>
-                <button type="button" aria-label="Fermer" onClick={() => setDrawer(null)} style={{ ...bare, color: "var(--muted)", fontSize: 19, padding: "2px 8px" }}>×</button>
+                <button type="button" onClick={clearDraft} style={{ ...bare, fontSize: 12.5, color: "var(--muted)", fontWeight: 600, marginInlineEnd: 12 }}>{t("clearAll")}</button>
+                <button type="button" aria-label={t("close")} onClick={() => setDrawer(null)} style={{ ...bare, color: "var(--muted)", fontSize: 19, padding: "2px 8px" }}>×</button>
               </div>
               <div style={{ marginTop: 12 }}>{FilterPanel()}</div>
-              <button onClick={applyFilters} className="btn-gold" style={{ width: "100%", background: "var(--gold)", color: "var(--on-gold)", border: "none", borderRadius: 12, padding: 14, fontWeight: 800, fontSize: 14, marginTop: 8 }}>Appliquer</button>
+              <button onClick={applyFilters} className="btn-gold" style={{ width: "100%", background: "var(--gold)", color: "var(--on-gold)", border: "none", borderRadius: 12, padding: 14, fontWeight: 800, fontSize: 14, marginTop: 8 }}>{t("apply")}</button>
             </>)}
           </div>
         </div>
@@ -701,15 +717,15 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
   )
 }
 
-function DrawerHead({ title, onClose }) {
+function DrawerHead({ title, closeLabel, onClose }) {
   return (
     <div style={{ display: "flex", alignItems: "center", marginTop: 10 }}>
       <h2 className="serif" style={{ fontSize: 18, margin: 0, fontWeight: 400 }}>{title}</h2>
       <div style={{ flex: 1 }} />
-      <button type="button" aria-label="Fermer" onClick={onClose} style={{ background: "transparent", border: "none", font: "inherit", color: "var(--muted)", fontSize: 19, padding: "2px 8px", cursor: "pointer" }}>×</button>
+      <button type="button" aria-label={closeLabel} onClick={onClose} style={{ background: "transparent", border: "none", font: "inherit", color: "var(--muted)", fontSize: 19, padding: "2px 8px", cursor: "pointer" }}>×</button>
     </div>
   )
 }
 
 const mtab = { flex: 1, position: "relative", display: "flex", gap: 7, alignItems: "center", justifyContent: "center", padding: "11px 8px", borderRadius: 10, border: "1px solid var(--line-2)", background: "var(--card)", cursor: "pointer", fontSize: 13, fontWeight: 700, color: "var(--ink)", whiteSpace: "nowrap" }
-const mbadge = { position: "absolute", top: -7, right: 12, background: "var(--gold)", color: "var(--on-gold)", fontSize: 10, fontWeight: 800, borderRadius: 999, padding: "2px 7px" }
+const mbadge = { position: "absolute", top: -7, insetInlineEnd: 12, background: "var(--gold)", color: "var(--on-gold)", fontSize: 10, fontWeight: 800, borderRadius: 999, padding: "2px 7px" }

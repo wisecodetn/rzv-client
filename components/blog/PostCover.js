@@ -4,10 +4,11 @@ import { catLabel } from "@/lib/blog"
 
 /**
  * An article's cover. Falls back to the generated placeholder for posts that
- * have none, so a missing image never collapses a card's layout.
+ * have none, so a missing image never collapses a card's layout. `locale`
+ * (the page's language) names the placeholder's fallback category.
  */
-export default function PostCover({ post, sizes = "100vw", eager = false }) {
-  if (!post?.cover) return <Photo label={`${catLabel(post)} — ${post?.title ?? ""}`} />
+export default function PostCover({ post, sizes = "100vw", eager = false, locale }) {
+  if (!post?.cover) return <Photo label={`${catLabel(post, locale)} — ${post?.title ?? ""}`} />
   return (
     <Image
       src={post.cover}

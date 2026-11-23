@@ -59,7 +59,8 @@
 }
 .leaflet-popup.rzv-popup a.leaflet-popup-close-button {
   top: 8px;
-  right: 8px;
+  right: auto;
+  inset-inline-end: 8px;
   width: 26px;
   height: 26px;
   border-radius: 50%;

@@ -3,6 +3,9 @@ import PageShell from "@/components/PageShell"
 import JsonLd from "@/components/JsonLd"
 import FaqAccordion from "@/components/FaqAccordion"
 import { breadcrumbLd, faqLd } from "@/lib/jsonld"
+import { getT } from "@/lib/i18n"
+import { getLocale } from "@/lib/i18n-server"
+import pages from "@/messages/pages"
 
 /**
  * A long-form information page (zones, glossary, legal notice, partner
@@ -13,15 +16,17 @@ import { breadcrumbLd, faqLd } from "@/lib/jsonld"
  * Sections: { h, p?: string[], list?: string[], ordered?: boolean, dl?: [term, def, href?][], node?: ReactNode }.
  * Plain strings only — the copy is ours, written in code.
  */
-export default function InfoPage({ title, subtitle, path, crumb, soon, sections = [], faq = [], faqTitle, ctas = [], children }) {
+export default async function InfoPage({ title, subtitle, path, crumb, soon, sections = [], faq = [], faqTitle, ctas = [], children }) {
+  const locale = await getLocale()
+  const t = getT(pages, locale)
   return (
     <>
-      <JsonLd data={[breadcrumbLd([{ name: "Accueil", url: "/" }, { name: crumb || title, url: path }]), ...(faq.length ? [faqLd(faq)] : [])]} />
+      <JsonLd data={[breadcrumbLd([{ name: t("home"), url: "/" }, { name: crumb || title, url: path }], locale), ...(faq.length ? [faqLd(faq, locale)] : [])]} />
       <PageShell title={title} subtitle={subtitle} crumb={crumb} maxWidth={920}>
         {soon && (
           <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 16, padding: "16px 20px", marginBottom: 8, display: "flex", gap: 12, alignItems: "flex-start" }}>
             <span style={{ flex: "none", fontSize: 11, fontWeight: 800, borderRadius: 999, padding: "4px 11px", background: "var(--accent-soft)", color: "var(--gold-dark)", letterSpacing: "0.03em", textTransform: "uppercase" }}>
-              Bientôt disponible
+              {t("soon")}
             </span>
             <div style={{ fontSize: 13.5, color: "var(--muted-2)", lineHeight: 1.65 }}>{soon}</div>
           </div>
@@ -35,11 +40,11 @@ export default function InfoPage({ title, subtitle, path, crumb, soon, sections 
             ))}
             {s.list?.length > 0 &&
               (s.ordered ? (
-                <ol style={{ margin: "4px 0 10px", paddingLeft: 22, fontSize: 14, color: "var(--muted-2)", lineHeight: 1.8 }}>
+                <ol style={{ margin: "4px 0 10px", paddingInlineStart: 22, fontSize: 14, color: "var(--muted-2)", lineHeight: 1.8 }}>
                   {s.list.map((t, k) => <li key={k}>{t}</li>)}
                 </ol>
               ) : (
-                <ul style={{ margin: "4px 0 10px", paddingLeft: 22, fontSize: 14, color: "var(--muted-2)", lineHeight: 1.8 }}>
+                <ul style={{ margin: "4px 0 10px", paddingInlineStart: 22, fontSize: 14, color: "var(--muted-2)", lineHeight: 1.8 }}>
                   {s.list.map((t, k) => <li key={k}>{t}</li>)}
                 </ul>
               ))}
@@ -63,7 +68,7 @@ export default function InfoPage({ title, subtitle, path, crumb, soon, sections 
 
         {faq.length > 0 && (
           <section style={{ marginTop: 32 }}>
-            <h2 className="serif" style={{ fontSize: 20, margin: "0 0 12px", fontWeight: 400 }}>{faqTitle || "Questions fréquentes"}</h2>
+            <h2 className="serif" style={{ fontSize: 20, margin: "0 0 12px", fontWeight: 400 }}>{faqTitle || t("faqTitle")}</h2>
             <FaqAccordion faqs={faq} />
           </section>
         )}

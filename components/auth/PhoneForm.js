@@ -1,10 +1,11 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useT, useLocale } from "../LocaleProvider"
+import auth from "@/messages/auth"
 import { useAuth } from "../AuthProvider"
 import { AuthLayout, Field, SubmitBtn, ErrorMsg } from "./AuthUI"
-import { safeNext } from "@/lib/safe-next"
+import { returnPath } from "@/lib/safe-next"
 import { errorText } from "@/lib/errors"
 
 /**
@@ -21,13 +22,15 @@ import { errorText } from "@/lib/errors"
  */
 export default function PhoneForm() {
   const router = useRouter()
+  const t = useT(auth)
+  const locale = useLocale()
   const { user, ready, updateUser } = useAuth()
   const [phone, setPhone] = useState("")
   const [err, setErr] = useState("")
   const [loading, setLoading] = useState(false)
 
   const next = () => {
-    try { return safeNext(new URLSearchParams(window.location.search).get("next")) } catch { return "/compte" }
+    try { return returnPath(new URLSearchParams(window.location.search).get("next")) } catch { return "/compte" }
   }
 
   // Nothing to do here for an account that already has a number.
@@ -45,7 +48,7 @@ export default function PhoneForm() {
       await updateUser({ phone })
       router.push(next())
     } catch (ex) {
-      setErr(errorText(ex))
+      setErr(errorText(ex, undefined, locale))
       setLoading(false)
     }
   }
@@ -54,25 +57,25 @@ export default function PhoneForm() {
 
   return (
     <AuthLayout
-      title="Votre numéro de téléphone"
-      subtitle="Le salon en a besoin pour vous joindre en cas d’imprévu. Dernière étape."
+      title={t("phoneTitle")}
+      subtitle={t("phoneSub")}
     >
       <form onSubmit={submit}>
         <ErrorMsg>{err}</ErrorMsg>
         <Field
-          label="Téléphone"
+          label={t("phone")}
           type="tel"
           value={phone}
           onChange={setPhone}
-          placeholder="+216 …"
+          placeholder={t("phonePh")}
           autoComplete="tel"
           required
           autoFocus
         />
         <div style={{ fontSize: 11.5, color: "var(--faint)", marginTop: -10, marginBottom: 16 }}>
-          Un seul compte par numéro. Il n’est jamais affiché publiquement.
+          {t("phoneNote")}
         </div>
-        <SubmitBtn loading={loading}>Continuer</SubmitBtn>
+        <SubmitBtn loading={loading}>{t("continue")}</SubmitBtn>
       </form>
     </AuthLayout>
   )

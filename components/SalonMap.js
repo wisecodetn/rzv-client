@@ -1,6 +1,9 @@
 "use client"
 import { useEffect, useLayoutEffect, useRef } from "react"
 import "./salon-map.css"
+import { useLocale, useLocalePath, useT } from "./LocaleProvider"
+import { newLabel, openLabel, reviewsLabel } from "@/lib/salon-i18n"
+import listing, { num } from "@/messages/listing"
 
 /**
  * Leaflet from the npm package, fetched once and shared with the salon page's
@@ -17,27 +20,32 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 /** A pin: a teardrop with a dot. Styled in globals.css (.rzv-pin), active state via class. */
 const PIN_HTML = `<div class="rzv-pin"><svg viewBox="0 0 30 40" width="30" height="40" aria-hidden="true"><path class="rzv-pin-body" d="M15 1C7.3 1 1 7.1 1 14.7 1 25 15 39 15 39s14-14 14-24.3C29 7.1 22.7 1 15 1z"/><circle class="rzv-pin-dot" cx="15" cy="14.5" r="5"/></svg></div>`
 
-/** The popup: what a visitor needs to decide — and the two ways forward. */
-function popupHtml(s, withListButton) {
+/**
+ * The popup: what a visitor needs to decide — and the two ways forward.
+ * Plain HTML (Leaflet's), so links carry the language prefix themselves
+ * (`lp`) and words come from `t` in the page's language.
+ */
+function popupHtml(s, withListButton, { t, lp, locale }) {
+  const salonHref = esc(lp(`/salon/${s.slug}`))
   const where = [s.area, s.city].filter(Boolean).join(", ")
   const logo = s.logo
-    ? `<a class="rzv-pop-media" href="/salon/${esc(s.slug)}" title="${esc(s.name)}" aria-hidden="true" tabindex="-1"><img src="${esc(s.logo)}" alt="" loading="lazy"/></a>`
+    ? `<a class="rzv-pop-media" href="${salonHref}" title="${esc(s.name)}" aria-hidden="true" tabindex="-1"><img src="${esc(s.logo)}" alt="" loading="lazy"/></a>`
     : ""
   return `<div class="rzv-pop">
     ${logo}
     <div class="rzv-pop-body">
-      <a class="rzv-pop-name" href="/salon/${esc(s.slug)}" title="${esc(s.name)}">${esc(s.name)}</a>
-      <div class="rzv-pop-meta">${Number(s.rev) > 0 ? `<span class="rzv-pop-rate">★ ${esc(s.rate)}</span> <span>(${esc(s.rev)} avis)</span>` : `<span class="rzv-pop-new">Nouveau</span>`}${where ? ` · ${esc(where)}` : ""}</div>
+      <a class="rzv-pop-name" href="${salonHref}" title="${esc(s.name)}">${esc(s.name)}</a>
+      <div class="rzv-pop-meta">${Number(s.rev) > 0 ? `<span class="rzv-pop-rate">★ ${esc(num(locale, s.rate))}</span> <span>(${esc(reviewsLabel(locale, s.rev))})</span>` : `<span class="rzv-pop-new">${esc(newLabel(locale))}</span>`}${where ? ` · ${esc(where)}` : ""}</div>
       ${s.address ? `<div class="rzv-pop-addr">${esc(s.address)}</div>` : ""}
       <div class="rzv-pop-row">
-        ${s.slotLabel ? `<span class="rzv-pop-badge ${s.open ? "is-open" : ""}">${esc(s.slotLabel)}</span>` : ""}
-        ${s.from > 0 ? `<span class="rzv-pop-price">dès <b>${esc(s.from)} TND</b></span>` : `<span class="rzv-pop-price">Prix sur devis</span>`}
+        ${s.slotLabel ? `<span class="rzv-pop-badge ${s.open ? "is-open" : ""}">${esc(openLabel(locale, s.slotLabel))}</span>` : ""}
+        ${s.from > 0 ? `<span class="rzv-pop-price">${esc(t("fromWord"))} <b>${esc(t("price", { n: locale === "fr" ? s.from : num(locale, s.from) }))}</b></span>` : `<span class="rzv-pop-price">${esc(t("onQuote"))}</span>`}
       </div>
       <div class="rzv-pop-actions">
-        ${s.preview ? "" : `<a class="rzv-pop-btn is-primary" href="/salon/${esc(s.slug)}/reserver" title="Réserver chez ${esc(s.name)}">Réserver</a>`}
-        <a class="rzv-pop-btn" href="/salon/${esc(s.slug)}" title="Voir ${esc(s.name)}">Voir le salon</a>
+        ${s.preview ? "" : `<a class="rzv-pop-btn is-primary" href="${esc(lp(`/salon/${s.slug}/reserver`))}" title="${esc(t("popBookTitle", { name: s.name }))}">${esc(t("book"))}</a>`}
+        <a class="rzv-pop-btn" href="${salonHref}" title="${esc(t("popViewTitle", { name: s.name }))}">${esc(t("seeSalon"))}</a>
       </div>
-      ${withListButton ? `<button type="button" class="rzv-pop-list" data-list="${esc(s.slug)}">Voir dans la liste ↓</button>` : ""}
+      ${withListButton ? `<button type="button" class="rzv-pop-list" data-list="${esc(s.slug)}">${esc(t("showInList"))}</button>` : ""}
     </div>
   </div>`
 }
@@ -50,6 +58,9 @@ function popupHtml(s, withListButton) {
  * the mobile drawer, where the list is not beside the map.
  */
 export default function SalonMap({ salons = [], height = 520, onSearchArea, areaActive, onResetArea, onSelect, activeSlug, onShowInList }) {
+  const locale = useLocale()
+  const t = useT(listing)
+  const lp = useLocalePath()
   const ref = useRef(null)
   const mapRef = useRef(null)
   const leafletRef = useRef(null)
@@ -62,7 +73,7 @@ export default function SalonMap({ salons = [], height = 520, onSearchArea, area
   const cb = useRef({})
   // Updated after commit, not during render (a render may be thrown away).
   useLayoutEffect(() => {
-    cb.current = { onSelect, onShowInList, areaActive }
+    cb.current = { onSelect, onShowInList, areaActive, words: { t, lp, locale } }
   })
 
   /**
@@ -86,7 +97,7 @@ export default function SalonMap({ salons = [], height = 520, onSearchArea, area
     withGeo.forEach((s) => {
       const m = L.marker([s.geo.lat, s.geo.lng], { icon, title: s.name, riseOnHover: true, keyboard: true })
         .addTo(map)
-        .bindPopup(popupHtml(s, !!cb.current.onShowInList), { className: "rzv-popup", minWidth: 264, maxWidth: 264, autoPanPaddingTopLeft: [24, 80], autoPanPaddingBottomRight: [24, 24] })
+        .bindPopup(popupHtml(s, !!cb.current.onShowInList, cb.current.words), { className: "rzv-popup", minWidth: 264, maxWidth: 264, autoPanPaddingTopLeft: [24, 80], autoPanPaddingBottomRight: [24, 24] })
       m.on("click", () => cb.current.onSelect?.(s.slug))
       markersRef.current.set(s.slug, m)
     })
@@ -198,17 +209,17 @@ export default function SalonMap({ salons = [], height = 520, onSearchArea, area
 
   return (
     <div style={{ position: "relative", width: "100%", height }}>
-      <div ref={ref} style={{ position: "absolute", inset: 0, background: "var(--inset)" }} aria-label="Carte des salons" />
+      <div ref={ref} style={{ position: "absolute", inset: 0, background: "var(--inset)" }} aria-label={t("mapAria")} />
       {onSearchArea && (
         <div style={{ position: "absolute", top: 14, left: "50%", transform: "translateX(-50%)", display: "flex", gap: 8, zIndex: 500 }}>
           <button onClick={searchArea} className="lift" style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "var(--card)", color: "var(--ink)", border: "1px solid var(--line-2)", borderRadius: 999, padding: "9px 16px", fontSize: 12.5, fontWeight: 700, boxShadow: "0 2px 12px var(--shadow-strong)", cursor: "pointer", whiteSpace: "nowrap" }}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--gold-dark)" strokeWidth="2.2" strokeLinecap="round"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3" /></svg>
-            Rechercher dans cette zone
+            {t("searchArea")}
           </button>
           {areaActive && (
             <button onClick={resetArea} className="lift" style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "var(--gold)", color: "var(--on-gold)", border: "none", borderRadius: 999, padding: "9px 15px", fontSize: 12.5, fontWeight: 800, boxShadow: "0 2px 12px var(--shadow-strong)", cursor: "pointer", whiteSpace: "nowrap" }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8 M3 4v4h4" /></svg>
-              Réinitialiser
+              {t("reset")}
             </button>
           )}
         </div>

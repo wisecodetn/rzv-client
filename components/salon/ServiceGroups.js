@@ -3,6 +3,9 @@
 import { useState } from "react"
 import Link from "@/components/Link"
 import { isOnQuote } from "@/lib/price"
+import { useLocale, useT } from "@/components/LocaleProvider"
+import { duration } from "@/lib/salon-i18n"
+import salonMsgs from "@/messages/salon"
 
 /** A long menu is unreadable — show a category's first few, then unfold. */
 const VISIBLE = 6
@@ -27,6 +30,8 @@ export default function ServiceGroups({ slug, groups, bookable = true }) {
 
 /** `bookable` false (a vitrine salon): the price list without the "Réserver" buttons. */
 function Group({ slug, group, bookable }) {
+  const t = useT(salonMsgs)
+  const locale = useLocale()
   const [open, setOpen] = useState(false)
   const hidden = group.rows.length - VISIBLE
   // Every service is in the HTML; past the first few they are only hidden
@@ -66,25 +71,25 @@ function Group({ slug, group, bookable }) {
               <span>{sv.n}</span>
               {sv.featured && (
                 <span style={{ background: "var(--gold)", color: "var(--on-gold)", fontSize: 9.5, fontWeight: 800, borderRadius: 999, padding: "2px 8px", letterSpacing: "0.04em" }}>
-                  RECOMMANDÉ
+                  {t("recommended")}
                 </span>
               )}
             </div>
-            {sv.d && <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>{sv.d}</div>}
+            {sv.d && <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 2 }}>{duration(locale, sv.d)}</div>}
             {/* The salon's own words about this prestation — optional, so only
                 when written. */}
             {sv.desc && (
               <div style={{ fontSize: 12, color: "var(--muted-2)", marginTop: 4, lineHeight: 1.5 }}>{sv.desc}</div>
             )}
           </div>
-          <div style={{ fontWeight: 800, fontSize: 13.5, textAlign: "right", whiteSpace: "nowrap" }}>
+          <div style={{ fontWeight: 800, fontSize: 13.5, textAlign: "end", whiteSpace: "nowrap" }}>
             {isOnQuote(sv.p) ? (
-              <span style={{ fontSize: 12.5, color: "var(--muted-2)" }}>Sur devis</span>
+              <span style={{ fontSize: 12.5, color: "var(--muted-2)" }}>{t("onQuote")}</span>
             ) : (
-              <>{sv.p} <span style={{ fontSize: 10.5, color: "var(--gold)" }}>TND</span></>
+              <>{sv.p} <span style={{ fontSize: 10.5, color: "var(--gold)" }}>{t("currency")}</span></>
             )}
             {sv.was != null && !isOnQuote(sv.p) && sv.was > sv.p && (
-              <div style={{ fontSize: 11, fontWeight: 600, color: "var(--faint)", textDecoration: "line-through" }}>{sv.was} TND</div>
+              <div style={{ fontSize: 11, fontWeight: 600, color: "var(--faint)", textDecoration: "line-through" }}>{t("price", { n: sv.was })}</div>
             )}
           </div>
           {bookable && <Link
@@ -102,7 +107,7 @@ function Group({ slug, group, bookable }) {
               flex: "none",
             }}
           >
-            Réserver
+            {t("book")}
           </Link>}
         </div>
       ))}
@@ -122,7 +127,7 @@ function Group({ slug, group, bookable }) {
             cursor: "pointer",
           }}
         >
-          {open ? "Voir moins" : `Voir plus (${hidden})`}
+          {open ? t("seeLess") : t("seeMore", { n: hidden })}
         </button>
       )}
     </div>

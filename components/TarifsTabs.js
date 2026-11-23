@@ -1,5 +1,7 @@
 "use client"
 import { useState } from "react"
+import { useLocale, useT } from "@/components/LocaleProvider"
+import pricing from "@/messages/pricing"
 
 /**
  * The price list's tabs. Every panel is rendered (so search engines read the
@@ -8,17 +10,21 @@ import { useState } from "react"
  */
 export default function TarifsTabs({ tabs }) {
   const [active, setActive] = useState(0)
+  const tr = useT(pricing)
+  // Right-to-left (Arabic): the next tab is on the left.
+  const rtl = useLocale() === "ar"
   const onKey = (e) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return
     e.preventDefault()
-    const next = (active + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length
+    const fwd = (e.key === "ArrowRight") !== rtl
+    const next = (active + (fwd ? 1 : -1) + tabs.length) % tabs.length
     setActive(next)
     document.getElementById(`tarifs-tab-${next}`)?.focus()
   }
   return (
     <div>
       {tabs.length > 1 && (
-        <div role="tablist" aria-label="Catégories de tarifs" onKeyDown={onKey} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20 }}>
+        <div role="tablist" aria-label={tr("tabsLabel")} onKeyDown={onKey} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20 }}>
           {tabs.map((t, i) => (
             <button
               key={i}
@@ -55,8 +61,8 @@ export default function TarifsTabs({ tabs }) {
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
                   <thead>
                     <tr style={{ background: "var(--accent-soft)" }}>
-                      <th scope="col" style={{ textAlign: "left", padding: "10px 18px", fontSize: 11, textTransform: "uppercase", letterSpacing: 0.4, color: "var(--muted)" }}>Désignation</th>
-                      <th scope="col" style={{ textAlign: "right", padding: "10px 18px", fontSize: 11, textTransform: "uppercase", letterSpacing: 0.4, color: "var(--muted)" }}>Prix</th>
+                      <th scope="col" style={{ textAlign: "start", padding: "10px 18px", fontSize: 11, textTransform: "uppercase", letterSpacing: 0.4, color: "var(--muted)" }}>{tr("colItem")}</th>
+                      <th scope="col" style={{ textAlign: "end", padding: "10px 18px", fontSize: 11, textTransform: "uppercase", letterSpacing: 0.4, color: "var(--muted)" }}>{tr("colPrice")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -66,7 +72,7 @@ export default function TarifsTabs({ tabs }) {
                           <div style={{ fontWeight: 700, fontSize: 14 }}>{r.label}</div>
                           {r.note && <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 3, lineHeight: 1.55 }}>{r.note}</div>}
                         </td>
-                        <td style={{ padding: "13px 18px", textAlign: "right", fontWeight: 800, fontSize: 14, color: "var(--gold-dark)", whiteSpace: "nowrap", verticalAlign: "top" }}>{r.price}</td>
+                        <td style={{ padding: "13px 18px", textAlign: "end", fontWeight: 800, fontSize: 14, color: "var(--gold-dark)", whiteSpace: "nowrap", verticalAlign: "top" }}>{r.price}</td>
                       </tr>
                     ))}
                   </tbody>

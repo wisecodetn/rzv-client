@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { DEFAULT_LOCALE, PREFIXED } from "./lib/i18n.js"
 
 /**
  * Unknown catalogue URLs are refused here, before anything renders.
@@ -15,6 +16,11 @@ import { NextResponse } from "next/server"
  * re-checked against a fresh snapshot (at most every 10 s) before being
  * refused, so a salon published a moment ago is not turned away. If the API
  * cannot be reached, nothing is refused — the pages handle that themselves.
+ *
+ * Languages. Every page lives under app/[locale]. French has no prefix: a bare
+ * address (/salons) is served from /fr/salons internally (a rewrite — the
+ * browser keeps /salons), /en/… and /ar/… go straight through, and a typed
+ * /fr/… is sent to its bare address so French has one URL per page.
  */
 
 const BASE = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001").replace(/\/$/, "")
@@ -130,20 +136,36 @@ export function isUnknown(t, segs) {
 }
 
 export async function proxy(req) {
-  const segs = req.nextUrl.pathname.split("/").filter(Boolean).map(decode)
-  if (!segs.length) return NextResponse.next()
+  const raw = req.nextUrl.pathname.split("/").filter(Boolean)
+  // /fr/… → the bare address: French pages have one URL.
+  if (raw[0] === DEFAULT_LOCALE) {
+    const url = req.nextUrl.clone()
+    url.pathname = "/" + raw.slice(1).join("/")
+    return NextResponse.redirect(url, 308)
+  }
+  const prefix = PREFIXED.includes(raw[0]) ? raw[0] : null
+  const segs = (prefix ? raw.slice(1) : raw).map(decode)
+  // French pages are served from app/[locale] with locale "fr". Root files
+  // (/opengraph-image, /icon…) sit outside it and are left alone.
+  const pass = () => {
+    if (prefix || (segs.length === 1 && ROOT_FILE_ROUTES.test(segs[0]))) return NextResponse.next()
+    const url = req.nextUrl.clone()
+    url.pathname = `/${DEFAULT_LOCALE}${req.nextUrl.pathname === "/" ? "" : req.nextUrl.pathname}`
+    return NextResponse.rewrite(url)
+  }
+  if (!segs.length) return pass()
   // Old free-search pagination links (/salons/page-N?q=…) → /salons?…&page=N.
   if (segs[0] === "salons" && segs.length === 2 && pageNumber(segs[1])) {
     const url = req.nextUrl.clone()
-    url.pathname = "/salons"
+    url.pathname = prefix ? `/${prefix}/salons` : "/salons"
     if (pageNumber(segs[1]) > 1) url.searchParams.set("page", String(pageNumber(segs[1])))
     return NextResponse.redirect(url, 308)
   }
   let t = await known()
-  if (!t || !isUnknown(t, segs)) return NextResponse.next()
+  if (!t || !isUnknown(t, segs)) return pass()
   // A miss may only be news (a salon published seconds ago): ask again first.
   t = await known(RECHECK_MS)
-  if (!t || !isUnknown(t, segs)) return NextResponse.next()
+  if (!t || !isUnknown(t, segs)) return pass()
   return new NextResponse(null, { status: 404, headers: { "x-rzv-unknown": "1" } })
 }
 

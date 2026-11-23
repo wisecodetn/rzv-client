@@ -1,26 +1,30 @@
 "use client"
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "@/components/Link"
-import { useRouter } from "next/navigation"
+import { useLocale, useLocalePath, useRouter, useT } from "./LocaleProvider"
 import { useAuth } from "./AuthProvider"
 import { flatServices } from "@/lib/salon-utils"
-import { CANCEL_RULE } from "@/lib/site"
+import { DEFAULT_LOCALE, fmtDate } from "@/lib/i18n"
+import { duration, reviewsLabel } from "@/lib/salon-i18n"
+import booking from "@/messages/booking"
+import common from "@/messages/common"
 import { savePending, clearPending, loadPending } from "@/lib/pending-booking"
 import WaitlistJoin from "./salon/WaitlistJoin"
 import AboChooser from "./salon/AboChooser"
 import { errorText } from "@/lib/errors"
 import { scrollBehavior } from "@/lib/motion"
-import { isOnQuote, priceText } from "@/lib/price"
+import { isOnQuote, priceText as priceTextIn } from "@/lib/price"
 
-/** A "sur devis" prestation (price 0): what the visitor is told instead of a total. */
-const QUOTE_NOTE = "Prix sur devis — le salon vous l’annonce et il se règle sur place."
-
-const fmtD = (m) => (m >= 60 ? Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : "") : m + " min")
+const fmtDFr = (m) => (m >= 60 ? Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : "") : m + " min")
+/** A duration in minutes, in the page's language ("1h30" / "1 h 30 min" / "1 س 30 د"). */
+const fmtDuration = (locale, m) => duration(locale, fmtDFr(m))
 const T = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0")
 const sel = (on) => (on ? ["var(--ink)", "var(--line-soft)"] : ["var(--line-2)", "var(--card)"])
 // Slots come from the API — the salon's own hours, its agenda and the chosen
 // service's duration. A fixed 9h–17h30 grid was wrong for every salon that
 // closes at another hour.
+/** An API failure as an Error that keeps its code (lib/errors.js words it per language). */
+const apiError = (data, fallback) => Object.assign(new Error(data?.message || fallback), { code: data?.code })
 const lbl = { fontSize: 11, color: "var(--muted)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em" }
 
 /** A numbered step: filled and ticked once done, with an optional action ("Modifier"). */
@@ -52,9 +56,9 @@ const stepBox = { padding: "18px 0", borderTop: "1px solid var(--line-soft)" }
 /** Slots by time of day — a long row of times is hard to scan on a phone. */
 const SLOT_PREVIEW = 8
 const PERIODS = [
-  ["Matin", (m) => m < 12 * 60],
-  ["Après-midi", (m) => m >= 12 * 60 && m < 17 * 60],
-  ["Soir", (m) => m >= 17 * 60],
+  ["morning", (m) => m < 12 * 60],
+  ["afternoon", (m) => m >= 12 * 60 && m < 17 * 60],
+  ["evening", (m) => m >= 17 * 60],
 ]
 
 /** YYYY-MM-DD in the visitor's own timezone — the salon's calendar day. */
@@ -68,6 +72,16 @@ const dayKey = (dt) => {
    créneaux. Sticky aside = recap + acompte + CTA. */
 export default function BookingFlow({ salon, preselect = null, confirmOnArrival = false, paidSessionId = null, cancelSessionId = null, reschedId = null, aboId = null }) {
   const router = useRouter()
+  const lp = useLocalePath()
+  const locale = useLocale()
+  const t = useT(booking)
+  const tc = useT(common)
+  const fmtD = (m) => fmtDuration(locale, m)
+  const fmtDay = (d, opts) => fmtDate(locale, d, opts)
+  /** A "sur devis" prestation (price 0): what the visitor is told instead of a total. */
+  const QUOTE_NOTE = t("quoteNote")
+  const CANCEL_RULE = tc("cancelRule")
+  const priceText = (p) => priceTextIn(p, locale)
   const { user, ready: authReady } = useAuth()
   // Forfaits join the list as one more bookable prestation: the booking engine
   // books their services as a chain, at the forfait's price. Appended after the
@@ -83,7 +97,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
           d: pk.d,
           m: pk.m,
           p: pk.p,
-          cat: "Prestation personnalisée",
+          cat: t("customService"),
           // Different steps are often done by different people: the engine
           // assigns each one, so no single "avec qui" choice applies.
           who: [],
@@ -93,7 +107,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
           contents: pk.services.map((x) => x.n),
         })),
     ],
-    [salon],
+    [salon, t],
   )
   const staff = salon.team
 
@@ -130,7 +144,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
   useEffect(() => {
     if (!reschedId || reschedRef.current || !authReady) return
     if (!user) {
-      router.push(`/connexion?next=${encodeURIComponent(`/salon/${salon.slug}/reserver?resched=${reschedId}`)}`)
+      router.push(`/connexion?next=${encodeURIComponent(lp(`/salon/${salon.slug}/reserver?resched=${reschedId}`))}`)
       return
     }
     reschedRef.current = true
@@ -154,7 +168,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
         setResched("missing")
       }
     })()
-  }, [reschedId, authReady, user, router, salon.slug, flat, staff])
+  }, [reschedId, authReady, user, router, lp, salon.slug, flat, staff])
 
   /** Reschedule confirm: move the booking to the picked slot — no new
    *  reservation, no payment step (a paid deposit follows the booking). */
@@ -177,16 +191,16 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
       })
       const data = await res.json().catch(() => null)
       if (res.status === 401) {
-        router.push(`/connexion?next=${encodeURIComponent(`/salon/${salon.slug}/reserver?resched=${reschedId}`)}`)
+        router.push(`/connexion?next=${encodeURIComponent(lp(`/salon/${salon.slug}/reserver?resched=${reschedId}`))}`)
         return
       }
       if (!res.ok) {
         if (data?.code === "booking/bad-date") setTime(null)
-        throw new Error(data?.message || "La reprogrammation a échoué. Réessayez.")
+        throw apiError(data, t("errResched"))
       }
       setBooked({ ...data, rescheduled: true })
     } catch (ex) {
-      setSubmitErr(errorText(ex))
+      setSubmitErr(errorText(ex, t("errResched"), locale))
     } finally {
       setSubmitting(false)
     }
@@ -204,15 +218,15 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ sessionId: cancelSessionId }),
     }).catch(() => {})
-    setSubmitErr("Paiement annulé — la réservation n'a pas été enregistrée. Réessayez ou choisissez le paiement sur place.")
-  }, [cancelSessionId, authReady, user])
+    setSubmitErr(t("payCancelled"))
+  }, [cancelSessionId, authReady, user, t])
 
   // Back from Stripe Checkout (?paid=1&session_id=…): once the session cookie
   // is refreshed (authReady), verify server-side and show the confirmation.
   useEffect(() => {
     if (!paidSessionId || verifiedRef.current || !authReady) return
     if (!user) {
-      router.push(`/connexion?next=${encodeURIComponent(`/salon/${salon.slug}/reserver?paid=1&session_id=${paidSessionId}`)}`)
+      router.push(`/connexion?next=${encodeURIComponent(lp(`/salon/${salon.slug}/reserver?paid=1&session_id=${paidSessionId}`))}`)
       return
     }
     verifiedRef.current = true
@@ -225,16 +239,16 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
           body: JSON.stringify({ sessionId: paidSessionId }),
         })
         const data = await res.json().catch(() => null)
-        if (!res.ok) throw new Error(data?.message || "La vérification du paiement a échoué.")
+        if (!res.ok) throw apiError(data, t("errVerify"))
         clearPending()
         setBooked(data)
       } catch (ex) {
-        setSubmitErr(errorText(ex))
+        setSubmitErr(errorText(ex, t("errVerify"), locale))
       } finally {
         setSubmitting(false)
       }
     })()
-  }, [paidSessionId, authReady, user, router, salon.slug])
+  }, [paidSessionId, authReady, user, router, lp, salon.slug, t, locale])
 
   // Restore a pending booking (saved before a login redirect, or an abandoned
   // tab) once auth state is known. Every restored field is re-validated; if we
@@ -266,9 +280,9 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
       setDate(dt)
       setYm({ y: dt.getFullYear(), m: dt.getMonth() })
       if (p.time != null) {
-        const t = new Date(dt)
-        t.setHours(Math.floor(p.time / 60), p.time % 60, 0, 0)
-        validTime = t.getTime() > Date.now() + 15 * 60 * 1000
+        const at = new Date(dt)
+        at.setHours(Math.floor(p.time / 60), p.time % 60, 0, 0)
+        validTime = at.getTime() > Date.now() + 15 * 60 * 1000
         if (validTime) setTime(p.time)
       }
     }
@@ -345,7 +359,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
   const ask = (qs) =>
     fetch(`/api/salon/${encodeURIComponent(salon.slug)}/availability?${qs}`).then(async (r) => {
       const d = await r.json().catch(() => null)
-      if (!r.ok) throw new Error(d?.message || "Disponibilités indisponibles.")
+      if (!r.ok) throw apiError(d, t("errAvail"))
       return d
     })
 
@@ -361,10 +375,10 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
     setAvailErr("")
     ask(new URLSearchParams({ ...target(item), date: dayKey(from), days: String(daysIn + 1) }))
       .then((d) => alive && setMonthAvail(d))
-      .catch((e) => { if (alive) { setMonthAvail(null); setAvailErr(errorText(e)) } })
+      .catch((e) => { if (alive) { setMonthAvail(null); setAvailErr(errorText(e, t("errAvail"), locale)) } })
       .finally(() => alive && setMonthLoading(false))
     return () => { alive = false }
-  }, [salon.slug, item, ym.y, ym.m])
+  }, [salon.slug, item, ym.y, ym.m, t, locale])
 
   // The selected day's slots.
   useEffect(() => {
@@ -374,10 +388,10 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
     setAvailErr("")
     ask(new URLSearchParams({ ...target(item), date: dayKey(date), days: "1" }))
       .then((d) => alive && setDayAvail(d))
-      .catch((e) => { if (alive) { setDayAvail(null); setAvailErr(errorText(e)) } })
+      .catch((e) => { if (alive) { setDayAvail(null); setAvailErr(errorText(e, t("errAvail"), locale)) } })
       .finally(() => alive && setAvailLoading(false))
     return () => { alive = false }
-  }, [salon.slug, item, date])
+  }, [salon.slug, item, date, t, locale])
 
   /** Per-day state from the API calendar, keyed by YYYY-MM-DD. */
   const calByDay = useMemo(() => {
@@ -443,7 +457,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
   }
 
   const ready = svc && date && time != null && !dateFull && !submitting && (!covered || aboDateOk)
-  const hint = !svc ? "Choisissez une prestation" : unbookable ? "Réservation en ligne indisponible pour cette prestation" : !date ? "Choisissez une date" : dateFull ? "Cette journée est complète" : time == null ? "Choisissez un créneau" : null
+  const hint = !svc ? t("hintService") : unbookable ? t("hintUnbookable") : !date ? t("hintDate") : dateFull ? t("dayFull") : time == null ? t("hintTime") : null
 
   /** Step 2/3: persist the selections, then either route a guest to sign-in
    *  (they come back on ?confirm=1 with everything restored) or show the résumé. */
@@ -459,7 +473,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
       aboId: covered ? abo.id : null,
     })
     if (authReady && !user) {
-      router.push(`/connexion?next=${encodeURIComponent(`/salon/${salon.slug}/reserver?confirm=1`)}`)
+      router.push(`/connexion?next=${encodeURIComponent(lp(`/salon/${salon.slug}/reserver?confirm=1`))}`)
       return
     }
     setSubmitErr("")
@@ -494,7 +508,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
       })
       const data = await res.json().catch(() => null)
       if (res.status === 401) {
-        router.push(`/connexion?next=${encodeURIComponent(`/salon/${salon.slug}/reserver?confirm=1`)}`)
+        router.push(`/connexion?next=${encodeURIComponent(lp(`/salon/${salon.slug}/reserver?confirm=1`))}`)
         return
       }
       if (!res.ok) {
@@ -504,7 +518,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
           setTime(null)
           setView("pick")
         }
-        throw new Error(data?.message || "La réservation a échoué. Réessayez.")
+        throw apiError(data, t("errBooking"))
       }
       // Card deposit → hand over to Stripe's hosted page; we come back on
       // ?paid=1 (verified server-side) or ?paycancel=1 (reservation deleted).
@@ -516,7 +530,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
       clearPending()
       setBooked(data)
     } catch (ex) {
-      setSubmitErr(errorText(ex))
+      setSubmitErr(errorText(ex, t("errBooking"), locale))
     } finally {
       setSubmitting(false)
     }
@@ -535,11 +549,11 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
         body: JSON.stringify({ salonSlug: salon.slug, code, services: svc.isPack ? svc.contents : [svc.n] }),
       })
       const data = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(data?.message || "Ce code promo est invalide.")
+      if (!res.ok) throw apiError(data, t("errPromo"))
       setPromo(data)
     } catch (ex) {
       setPromo(null)
-      setPromoErr(errorText(ex))
+      setPromoErr(errorText(ex, t("errPromo"), locale))
     } finally {
       setPromoBusy(false)
     }
@@ -548,41 +562,43 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
   // A code is validated against a basket — changing the prestation invalidates it.
   useEffect(() => { setPromo(null); setPromoErr("") }, [svcI])
 
-  const dateLabel = date ? date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) : null
-  const staffLabel = staffId === "any" ? "Sans préférence" : staff.find((p) => p.id === staffId)?.n.split(" ")[0]
+  const dateLabel = date ? fmtDay(date, { weekday: "short", day: "numeric", month: "short" }) : null
+  const staffLabel = staffId === "any" ? t("noPreference") : staff.find((p) => p.id === staffId)?.n.split(" ")[0]
 
   if (booked) {
     const ref = booked.ref
+    // The API labels the service "Name (avec Sami)": the "avec" is re-said.
+    const bookedService =
+      locale === DEFAULT_LOCALE ? booked.service : String(booked.service ?? "").replace(/ \(avec (.+)\)$/, (_, name) => t("withWho", { name }))
     return (
-      <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 20, padding: "40px 30px", textAlign: "center", marginTop: 24, maxWidth: 560, marginLeft: "auto", marginRight: "auto" }}>
+      <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 20, padding: "40px 30px", textAlign: "center", marginTop: 24, maxWidth: 560, marginInline: "auto" }}>
         <div style={{ width: 58, height: 58, borderRadius: "50%", background: "var(--green-soft)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto" }}>
           <span style={{ color: "var(--green)", fontSize: 26, fontWeight: 800 }}>✓</span>
         </div>
         {/* Not "confirmée": the salon confirms it afterwards — the screen used to
             say both. Focus moves here, the button that was pressed is gone. */}
         <h2 ref={(el) => el?.focus()} tabIndex={-1} className="serif" style={{ fontSize: 24, margin: "16px 0 0", fontWeight: 400, outline: "none" }}>
-          {booked.rescheduled ? "Demande de changement envoyée" : "Demande de réservation envoyée"}
+          {booked.rescheduled ? t("sentResched") : t("sent")}
         </h2>
         <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 8, lineHeight: 1.7 }}>
-          {booked.service}{time != null ? <> · {booked.rescheduled ? "nouveau créneau : " : ""}{dateLabel} à {T(time)}</> : null}<br />
-          Référence <span style={{ fontWeight: 800, color: "var(--ink)" }}>{ref}</span><br />
-          <b style={{ color: "var(--ink)" }}>Le salon va confirmer votre rendez-vous</b> : vous recevrez un e-mail, et le statut
-          s’affiche dans « Mes rendez-vous ».<br />
+          {bookedService}{time != null ? <> · {booked.rescheduled ? t("newSlot") : ""}{t("dateAt", { date: dateLabel, time: T(time) })}</> : null}<br />
+          {t("reference")} <span style={{ fontWeight: 800, color: "var(--ink)" }}>{ref}</span><br />
+          <b style={{ color: "var(--ink)" }}>{t("salonWillConfirm")}</b>{t("salonWillConfirmRest")}<br />
           {booked.payment === "deposit"
-            ? <span style={{ color: "var(--green)", fontWeight: 700 }}>✓ Acompte payé par carte — {booked.rescheduled ? "il reste valable pour le nouveau créneau" : "solde à régler au salon"}</span>
+            ? <span style={{ color: "var(--green)", fontWeight: 700 }}>{t("depositPaid", { rest: booked.rescheduled ? t("depositStillValid") : t("balanceAtSalon") })}</span>
             : booked.amountTnd > 0
-              ? <span>Paiement sur place — total de {booked.amountTnd} TND à régler au salon</span>
+              ? <span>{t("payOnsite", { total: booked.amountTnd })}</span>
               : <span>{QUOTE_NOTE}</span>}
           <br />{CANCEL_RULE}
           {salon.phone && (
             <>
-              <br />Une question ? <a href={`tel:${salon.phone.replace(/\s/g, "")}`} title={`Appeler ${salon.name}`} style={{ color: "var(--gold-dark)", fontWeight: 700 }}>Appeler le salon ({salon.phone})</a>
+              <br />{t("aQuestion")} <a href={`tel:${salon.phone.replace(/\s/g, "")}`} title={t("callName", { name: salon.name })} style={{ color: "var(--gold-dark)", fontWeight: 700 }}>{t("callSalon", { phone: salon.phone })}</a>
             </>
           )}
         </div>
         <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 22, flexWrap: "wrap" }}>
-          <Link href={`/salon/${salon.slug}`} style={{ background: "transparent", border: "1px solid var(--line-strong)", color: "var(--muted-2)", borderRadius: 11, padding: "11px 18px", fontWeight: 700, fontSize: 12.5 }}>Retour au salon</Link>
-          <button onClick={() => router.push("/compte/rendez-vous")} className="btn-gold" style={{ background: "var(--gold)", color: "var(--on-gold)", border: "none", borderRadius: 11, padding: "11px 20px", fontWeight: 800, fontSize: 12.5 }}>Voir mes rendez-vous</button>
+          <Link href={`/salon/${salon.slug}`} style={{ background: "transparent", border: "1px solid var(--line-strong)", color: "var(--muted-2)", borderRadius: 11, padding: "11px 18px", fontWeight: 700, fontSize: 12.5 }}>{t("backToSalon")}</Link>
+          <button onClick={() => router.push("/compte/rendez-vous")} className="btn-gold" style={{ background: "var(--gold)", color: "var(--on-gold)", border: "none", borderRadius: 11, padding: "11px 20px", fontWeight: 800, fontSize: 12.5 }}>{t("seeBookings")}</button>
         </div>
       </div>
     )
@@ -591,29 +607,29 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
   /* ── Reschedule mode: loading / not-reschedulable states ── */
   if (reschedId && resched === "missing") {
     return (
-      <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 20, padding: "40px 30px", textAlign: "center", marginTop: 24, maxWidth: 560, marginLeft: "auto", marginRight: "auto" }}>
-        <div className="serif" style={{ fontSize: 22 }}>Ce rendez-vous ne peut plus être reprogrammé</div>
-        <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 8, lineHeight: 1.7 }}>Il est peut-être passé, annulé ou introuvable.</div>
+      <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 20, padding: "40px 30px", textAlign: "center", marginTop: 24, maxWidth: 560, marginInline: "auto" }}>
+        <div className="serif" style={{ fontSize: 22 }}>{t("cantResched")}</div>
+        <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 8, lineHeight: 1.7 }}>{t("cantReschedWhy")}</div>
         <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 22, flexWrap: "wrap" }}>
-          <Link href="/compte/rendez-vous" className="btn-gold" style={{ background: "var(--gold)", color: "var(--on-gold)", borderRadius: 11, padding: "11px 20px", fontWeight: 800, fontSize: 12.5 }}>Voir mes rendez-vous</Link>
+          <Link href="/compte/rendez-vous" className="btn-gold" style={{ background: "var(--gold)", color: "var(--on-gold)", borderRadius: 11, padding: "11px 20px", fontWeight: 800, fontSize: 12.5 }}>{t("seeBookings")}</Link>
         </div>
       </div>
     )
   }
   if (reschedId && !resched) {
-    return <div style={{ textAlign: "center", padding: "60px 20px", color: "var(--faint)", fontSize: 13 }}>Chargement du rendez-vous…</div>
+    return <div style={{ textAlign: "center", padding: "60px 20px", color: "var(--faint)", fontSize: 13 }}>{t("loadingBooking")}</div>
   }
 
   /* ── Step 4 : page de confirmation (résumé) ── */
   if (view === "recap" && svc && date && time != null) {
-    const longDate = date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    const longDate = fmtDay(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
     const row = { display: "flex", alignItems: "baseline", gap: 12, padding: "13px 0", borderBottom: "1px solid var(--line-soft)", fontSize: 13.5 }
     const k = { color: "var(--muted)", width: 110, flex: "none", fontSize: 12.5 }
     return (
       <div style={{ maxWidth: 640, margin: "0 auto" }}>
-        <button onClick={() => setView("pick")} style={{ background: "none", border: "none", fontSize: 12.5, color: "var(--gold-dark)", fontWeight: 700, cursor: "pointer", padding: 0, marginBottom: 12 }}>‹ Modifier ma réservation</button>
-        <h1 className="serif" style={{ fontSize: 26, margin: 0, fontWeight: 400 }}>Confirmez votre réservation</h1>
-        <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>Vérifiez le résumé ci-dessous avant de valider.</p>
+        <button onClick={() => setView("pick")} style={{ background: "none", border: "none", fontSize: 12.5, color: "var(--gold-dark)", fontWeight: 700, cursor: "pointer", padding: 0, marginBottom: 12 }}><span className="flip-rtl">‹</span> {t("editBooking")}</button>
+        <h1 className="serif" style={{ fontSize: 26, margin: 0, fontWeight: 400 }}>{t("confirmTitle")}</h1>
+        <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>{t("confirmSub")}</p>
 
         <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 18, padding: "22px 24px", marginTop: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, paddingBottom: 14, borderBottom: "1px solid var(--line-soft)" }}>
@@ -624,44 +640,44 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
             </div>
           </div>
 
-          <div style={row}><span style={k}>Prestation</span><span style={{ fontWeight: 800, flex: 1 }}>{svc.n}</span><span style={{ color: "var(--muted)", fontSize: 12.5 }}>{svc.d}</span><span style={{ fontWeight: 800 }}>{priceText(svc.p)}</span></div>
-          <div style={row}><span style={k}>Avec</span><span style={{ fontWeight: 700 }}>{staffLabel}</span></div>
-          <div style={row}><span style={k}>Date & heure</span><span style={{ fontWeight: 700, textTransform: "capitalize" }}>{longDate} à {T(time)}</span></div>
+          <div style={row}><span style={k}>{t("rowService")}</span><span style={{ fontWeight: 800, flex: 1 }}>{svc.n}</span><span style={{ color: "var(--muted)", fontSize: 12.5 }}>{duration(locale, svc.d)}</span><span style={{ fontWeight: 800 }}>{priceText(svc.p)}</span></div>
+          <div style={row}><span style={k}>{t("rowWith")}</span><span style={{ fontWeight: 700 }}>{staffLabel}</span></div>
+          <div style={row}><span style={k}>{t("rowDate")}</span><span style={{ fontWeight: 700, textTransform: "capitalize" }}>{t("dateAt", { date: longDate, time: T(time) })}</span></div>
           {covered && (
             <div style={row}>
-              <span style={k}>Carnet</span>
-              <span style={{ fontWeight: 700, flex: 1 }}>Carnet « {abo.name} » — 1 séance {aboCredit.service} ({aboCredit.left - 1} restante{aboCredit.left - 1 > 1 ? "s" : ""} après)</span>
-              <span style={{ fontWeight: 800, color: "var(--green)" }}>−{subtotal} TND</span>
+              <span style={k}>{t("rowCarnet")}</span>
+              <span style={{ fontWeight: 700, flex: 1 }}>{t("carnetLine", { name: abo.name, service: aboCredit.service, n: aboCredit.left - 1 })}</span>
+              <span style={{ fontWeight: 800, color: "var(--green)" }}>−{subtotal} {t("currency")}</span>
             </div>
           )}
           {discount > 0 && (
             <div style={row}>
-              <span style={k}>Code {promo.code}</span>
+              <span style={k}>{t("promoRow", { code: promo.code })}</span>
               <span style={{ flex: 1 }} />
-              <span style={{ fontWeight: 800, color: "var(--green)" }}>−{discount} TND</span>
+              <span style={{ fontWeight: 800, color: "var(--green)" }}>−{discount} {t("currency")}</span>
             </div>
           )}
           <div style={{ ...row, borderBottom: "none" }}>
-            <span style={k}>Total{totalM > 0 ? ` · ${fmtD(totalM)}` : ""}</span>
+            <span style={k}>{t("total")}{totalM > 0 ? ` · ${fmtD(totalM)}` : ""}</span>
             <span style={{ flex: 1 }} />
             <span className="serif" style={{ fontSize: 24 }}>
-              {(discount > 0 || covered) && <span style={{ fontSize: 14, color: "var(--faint)", textDecoration: "line-through", marginRight: 8 }}>{subtotal}</span>}
-              {onQuote ? "Sur devis" : <>{total} <span style={{ fontSize: 13 }}>TND</span></>}
+              {(discount > 0 || covered) && <span style={{ fontSize: 14, color: "var(--faint)", textDecoration: "line-through", marginInlineEnd: 8 }}>{subtotal}</span>}
+              {onQuote ? t("onQuote") : <>{total} <span style={{ fontSize: 13 }}>{t("currency")}</span></>}
             </span>
           </div>
 
           {/* Promo code — the discount is computed and re-checked server-side.
               Not with a subscription credit: the visit is already covered. */}
           {!covered && !onQuote && <>
-          <label htmlFor="promo-code" style={{ ...lbl, display: "block", marginTop: 16 }}>Code promo</label>
+          <label htmlFor="promo-code" style={{ ...lbl, display: "block", marginTop: 16 }}>{t("promoLabel")}</label>
           {promo ? (
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8, background: "var(--green-soft)", border: "1px solid var(--green-soft)", borderRadius: 10, padding: "9px 12px" }}>
               <span style={{ fontWeight: 800, fontSize: 12.5, color: "var(--green)" }}>{promo.code}</span>
               <span style={{ fontSize: 12, color: "var(--muted-2)" }}>
-                −{discount} TND{promo.capped ? " (plafond atteint)" : ""}
+                −{discount} {t("currency")}{promo.capped ? t("capped") : ""}
               </span>
               <span style={{ flex: 1 }} />
-              <button onClick={clearPromo} style={{ background: "none", border: "none", fontSize: 12, fontWeight: 700, color: "var(--muted)", cursor: "pointer" }}>Retirer</button>
+              <button onClick={clearPromo} style={{ background: "none", border: "none", fontSize: 12, fontWeight: 700, color: "var(--muted)", cursor: "pointer" }}>{t("remove")}</button>
             </div>
           ) : (
             <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
@@ -672,11 +688,11 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
                 value={promoInput}
                 onChange={(e) => { setPromoInput(e.target.value.toUpperCase()); setPromoErr("") }}
                 onKeyDown={(e) => e.key === "Enter" && applyPromo()}
-                placeholder="Votre code"
+                placeholder={t("promoPlaceholder")}
                 style={{ flex: 1, minWidth: 0, background: "var(--bg)", border: `1px solid ${promoErr ? "var(--red-soft)" : "var(--line-2)"}`, borderRadius: 10, padding: "10px 12px", fontSize: 13, fontWeight: 700, letterSpacing: "0.04em", color: "var(--ink)", outline: "none" }}
               />
               <button onClick={applyPromo} disabled={promoBusy || !promoInput.trim()} style={{ background: "transparent", border: "1px solid var(--line-strong)", color: "var(--muted-2)", borderRadius: 10, padding: "10px 16px", fontWeight: 700, fontSize: 12.5, whiteSpace: "nowrap", cursor: "pointer", opacity: promoBusy || !promoInput.trim() ? 0.6 : 1 }}>
-                {promoBusy ? "…" : "Appliquer"}
+                {promoBusy ? "…" : t("apply")}
               </button>
             </div>
           )}
@@ -686,17 +702,17 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
           {/* The terms come BEFORE the button — read, then commit — and the
               button says what it does: it sends a request the salon confirms. */}
           <div style={{ fontSize: 12, color: "var(--muted-2)", lineHeight: 1.6, marginTop: 16, borderTop: "1px solid var(--line-soft)", paddingTop: 12 }}>
-            {covered ? "Couvert par votre carnet — rien à régler au salon." : onQuote ? `${QUOTE_NOTE} Rien n’est payé en ligne.` : `Total de ${total} TND, à régler au salon — rien n’est payé en ligne.`}
+            {covered ? t("termsCovered") : onQuote ? t("termsQuote", { note: QUOTE_NOTE }) : t("termsTotal", { total })}
             <br />{CANCEL_RULE}
-            <br />Le salon confirme votre rendez-vous : vous recevez un e-mail{user ? <> à <b style={{ color: "var(--ink)" }}>{user.email}</b></> : null}, puis un rappel avant le rendez-vous.
+            <br />{t("emailA")}{user ? <>{t("emailTo")}<b style={{ color: "var(--ink)" }}>{user.email}</b></> : null}{t("emailB")}
           </div>
 
           <button onClick={createBooking} disabled={submitting} className="btn-gold" style={{ width: "100%", marginTop: 14, background: "var(--gold)", color: "var(--on-gold)", border: "none", borderRadius: 12, padding: "14px 16px", fontWeight: 800, fontSize: 14, cursor: "pointer", opacity: submitting ? 0.7 : 1 }}>
-            {submitting ? "Envoi…" : "Envoyer la demande"}
+            {submitting ? t("sending") : t("sendRequest")}
           </button>
           {submitErr && <div role="alert" style={{ fontSize: 12.5, color: "var(--red)", fontWeight: 700, textAlign: "center", marginTop: 10 }}>{submitErr}</div>}
           <div style={{ fontSize: 11, color: "var(--muted)", textAlign: "center", marginTop: 10 }}>
-            En envoyant la demande, vous acceptez les <Link href="/cgv" prefetch={false} style={{ color: "var(--gold-dark)", fontWeight: 700 }}>conditions générales</Link>.
+            {t("acceptTerms")}<Link href="/cgv" prefetch={false} style={{ color: "var(--gold-dark)", fontWeight: 700 }}>{t("terms")}</Link>.
           </div>
         </div>
       </div>
@@ -708,7 +724,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
     const first = new Date(ym.y, ym.m, 1)
     const daysIn = new Date(ym.y, ym.m + 1, 0).getDate()
     const startWd = (first.getDay() + 6) % 7
-    const label = first.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })
+    const label = fmtDay(first, { month: "long", year: "numeric" })
     const canPrev = new Date(ym.y, ym.m + 1, 0) > today
     // Forward navigation stops at the salon's booking horizon (an admin
     // setting, sent by the API). Unbounded, the calendar happily walked to
@@ -722,12 +738,12 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
     return (
       <div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <button type="button" aria-label="Mois précédent" onClick={() => nav(-1)} disabled={!canPrev} style={{ ...navBtn, opacity: canPrev ? 1 : 0.35 }}>‹</button>
+          <button type="button" aria-label={t("prevMonth")} onClick={() => nav(-1)} disabled={!canPrev} style={{ ...navBtn, opacity: canPrev ? 1 : 0.35 }}><span className="flip-rtl">‹</span></button>
           <div style={{ flex: 1, textAlign: "center", fontSize: 14.5, fontWeight: 800, textTransform: "capitalize" }}>{label}</div>
-          <button type="button" aria-label="Mois suivant" onClick={() => nav(1)} disabled={!canNext} style={{ ...navBtn, opacity: canNext ? 1 : 0.35 }}>›</button>
+          <button type="button" aria-label={t("nextMonth")} onClick={() => nav(1)} disabled={!canNext} style={{ ...navBtn, opacity: canNext ? 1 : 0.35 }}><span className="flip-rtl">›</span></button>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 2, fontSize: 11, color: "var(--faint)", fontWeight: 800, textAlign: "center", margin: "12px 0 4px" }}>
-          {["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((d, i) => <div key={i}>{d}</div>)}
+          {t("weekdays").split(",").map((d, i) => <div key={i}>{d}</div>)}
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 2 }}>
           {cells.map((d, i) => {
@@ -743,9 +759,9 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
             const isToday = dt.getTime() === today.getTime()
             return (
               <button key={i} disabled={dis} onClick={() => pickDate(dt)}
-                aria-label={`${dt.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}${closed ? " — fermé" : full ? " — complet" : ""}`}
+                aria-label={`${fmtDay(dt, { weekday: "long", day: "numeric", month: "long" })}${closed ? t("closedSuffix") : full ? t("fullSuffix") : ""}`}
                 aria-pressed={!!on}
-                title={closed ? "Fermé" : tooFar ? "Trop loin — réservations pas encore ouvertes" : full ? "Complet" : undefined}
+                title={closed ? t("closed") : tooFar ? t("tooFar") : full ? t("full") : undefined}
                 style={{
                   position: "relative", height: 42, width: 42, maxWidth: "100%", borderRadius: "50%", margin: "0 auto", cursor: dis ? "default" : "pointer",
                   fontSize: 13.5, fontWeight: on || isToday ? 800 : 600,
@@ -762,9 +778,9 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
           })}
         </div>
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 10, fontSize: 11, color: "var(--muted)" }}>
-          <span><span style={{ textDecoration: "line-through" }}>12</span> fermé</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--red)" }} /> complet</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 12, height: 12, borderRadius: "50%", border: "1.5px solid var(--line-strong)" }} /> aujourd'hui</span>
+          <span><span style={{ textDecoration: "line-through" }}>12</span> {t("legendClosed")}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--red)" }} /> {t("legendFull")}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 12, height: 12, borderRadius: "50%", border: "1.5px solid var(--line-strong)" }} /> {t("legendToday")}</span>
         </div>
       </div>
     )
@@ -773,20 +789,26 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
   return (
     <>
       {/* Salon header */}
-      <Link href={`/salon/${salon.slug}`} style={{ fontSize: 12.5, color: "var(--gold-dark)", fontWeight: 700, display: "inline-block", marginBottom: 10 }}>← Retour</Link>
+      <Link href={`/salon/${salon.slug}`} style={{ fontSize: 12.5, color: "var(--gold-dark)", fontWeight: 700, display: "inline-block", marginBottom: 10 }}><span className="flip-rtl">←</span> {t("back")}</Link>
       <h1 className="serif booking-title" style={{ margin: 0, fontWeight: 400 }}>{salon.name}</h1>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 7, fontSize: 12.5, color: "var(--muted)", flexWrap: "wrap" }}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" /><circle cx="12" cy="10" r="2.6" /></svg>
         <span>{salon.address}, {salon.city}</span>
         <span style={{ color: "var(--gold-dark)", fontWeight: 800 }}>★ {salon.rate}</span>
-        <span>({salon.rev} avis)</span>
+        <span>({reviewsLabel(locale, salon.rev)})</span>
       </div>
 
       {reschedId && resched && resched !== "missing" && (
         <div style={{ marginTop: 16, background: "var(--accent-soft)", border: "1px solid var(--accent-line)", borderRadius: 14, padding: "13px 18px", fontSize: 12.5, color: "var(--muted-2)", lineHeight: 1.6 }}>
-          <b style={{ color: "var(--gold-dark)" }}>Reprogrammation</b> — Réf. <b style={{ color: "var(--ink)" }}>{resched.ref}</b> · actuellement le{" "}
-          <b style={{ color: "var(--ink)", textTransform: "capitalize" }}>{new Date(resched.startAt).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} à {new Date(resched.startAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h")}</b>.
-          Choisissez un nouveau créneau ci-dessous{resched.payment === "deposit" ? " — votre acompte payé reste valable" : ""}.
+          <b style={{ color: "var(--gold-dark)" }}>{t("rescheduling")}</b> — {t("refShort")} <b style={{ color: "var(--ink)" }}>{resched.ref}</b> · {t("currently")}{" "}
+          <b style={{ color: "var(--ink)", textTransform: "capitalize" }}>
+            {t("dateAt", {
+              date: fmtDay(new Date(resched.startAt), { weekday: "long", day: "numeric", month: "long" }),
+              // French writes the clock "14h30"; the others use their own.
+              time: ((hm) => (locale === DEFAULT_LOCALE ? hm.replace(":", "h") : hm))(fmtDay(new Date(resched.startAt), { hour: "2-digit", minute: "2-digit" })),
+            })}
+          </b>.{" "}
+          {t("chooseNewSlot")}{resched.payment === "deposit" ? t("depositKept") : ""}.
         </div>
       )}
 
@@ -798,22 +820,22 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
             <div style={{ paddingBottom: 18 }}>
               <StepHead
                 n={1}
-                title={svc ? svc.n : "Choisissez une prestation"}
+                title={svc ? svc.n : t("hintService")}
                 done={!!svc}
-                sub={svc ? `${svc.d} · ${priceText(svc.p)}${svc.isPack ? ` · ${svc.contents.join(" + ")}` : ""}` : null}
+                sub={svc ? `${duration(locale, svc.d)} · ${priceText(svc.p)}${svc.isPack ? ` · ${svc.contents.join(" + ")}` : ""}` : null}
                 action={svc && !reschedId ? (
-                  <button onClick={() => { setSvcI(null); setTime(null) }} style={{ background: "none", border: "1px solid var(--line-2)", borderRadius: 999, padding: "6px 12px", fontSize: 12, fontWeight: 700, color: "var(--ink)", cursor: "pointer", flex: "none" }}>Modifier</button>
+                  <button onClick={() => { setSvcI(null); setTime(null) }} style={{ background: "none", border: "1px solid var(--line-2)", borderRadius: 999, padding: "6px 12px", fontSize: 12, fontWeight: 700, color: "var(--ink)", cursor: "pointer", flex: "none" }}>{t("edit")}</button>
                 ) : null}
               />
               {!svc && (
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(210px,1fr))", gap: 8, marginTop: 14 }}>
                   {flat.map((x, i) => (
-                    <button key={i} onClick={() => pickSvc(i)} style={{ border: "1px solid var(--line-2)", background: "var(--card)", borderRadius: 12, padding: "12px 14px", textAlign: "left", cursor: "pointer", color: "var(--ink)" }}>
+                    <button key={i} onClick={() => pickSvc(i)} style={{ border: "1px solid var(--line-2)", background: "var(--card)", borderRadius: 12, padding: "12px 14px", textAlign: "start", cursor: "pointer", color: "var(--ink)" }}>
                       <div style={{ display: "flex", fontSize: 13, fontWeight: 700, gap: 7 }}>
                         <span style={{ flex: 1, minWidth: 0 }}>{x.n}</span>
                         <span style={{ whiteSpace: "nowrap" }}>{priceText(x.p)}</span>
                       </div>
-                      <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 3 }}>{x.cat} · {x.d}</div>
+                      <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 3 }}>{x.cat} · {duration(locale, x.d)}</div>
                     </button>
                   ))}
                 </div>
@@ -823,14 +845,14 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
             {/* 2 · Avec qui — not for a forfait: the engine assigns each of its steps. */}
             {svc && !svc.isPack && elig.length > 0 && (
               <div style={stepBox}>
-                <StepHead n={2} title="Avec qui ?" done sub={staffId === "any" ? "Sans préférence — le premier disponible" : `Avec ${staffLabel}`} />
+                <StepHead n={2} title={t("whoTitle")} done sub={staffId === "any" ? t("whoAnySub") : t("withName", { name: staffLabel })} />
                 <div className="booking-scroll" style={{ display: "flex", gap: 9, marginTop: 14, overflowX: "auto", paddingBottom: 4 }}>
-                  {[{ id: "any", n: "Sans préférence", r: "Premier disponible", c: null, ini: "✦" }, ...elig].map((pp) => {
+                  {[{ id: "any", n: t("noPreference"), r: t("anyRole"), c: null, ini: "✦" }, ...elig].map((pp) => {
                     const on = staffId === pp.id
                     return (
                       <button key={pp.id} onClick={() => pickStaff(pp.id)} aria-pressed={on} style={{ flex: "none", width: 92, border: `1.5px solid ${on ? "var(--ink)" : "var(--line-2)"}`, background: on ? "var(--line-soft)" : "var(--card)", borderRadius: 14, padding: "12px 6px 10px", textAlign: "center", cursor: "pointer", color: "var(--ink)" }}>
                         <span style={{ width: 40, height: 40, borderRadius: "50%", background: pp.c || "var(--line)", color: pp.c ? "#111111" : "var(--ink)", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: pp.c ? 12.5 : 15, fontWeight: 800 }}>{pp.ini}</span>
-                        <div style={{ fontSize: 12, fontWeight: 800, marginTop: 7, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{pp.id === "any" ? "Sans préf." : pp.n.split(" ")[0]}</div>
+                        <div style={{ fontSize: 12, fontWeight: 800, marginTop: 7, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{pp.id === "any" ? t("anyShort") : pp.n.split(" ")[0]}</div>
                         <div style={{ fontSize: 10.5, color: "var(--muted)", marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{pp.r}</div>
                       </button>
                     )
@@ -859,15 +881,15 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
             {svc && unbookable && (
               <div style={stepBox}>
                 <div style={{ background: "var(--bg)", border: "1px solid var(--line-strong)", borderRadius: 14, padding: "16px 18px" }}>
-                  <div style={{ fontWeight: 800, fontSize: 13.5 }}>Réservation en ligne pas encore ouverte pour cette prestation</div>
+                  <div style={{ fontWeight: 800, fontSize: 13.5 }}>{t("unbookableTitle")}</div>
                   <div style={{ fontSize: 12.5, color: "var(--muted-2)", marginTop: 5, lineHeight: 1.6 }}>
-                    {salon.name} n'a pas encore d'agenda en ligne pour « {svc.n} ».{" "}
+                    {t("unbookableText", { salon: salon.name, service: svc.n })}{" "}
                     {salon.phone ? (
-                      <>Contactez le salon pour prendre rendez-vous :{" "}
-                        <a href={`tel:${String(salon.phone).replace(/\s/g, "")}`} title={`Appeler ${salon.name}`} style={{ color: "var(--ink)", fontWeight: 800 }}>{salon.phone}</a>
+                      <>{t("contactToBook")}{" "}
+                        <a href={`tel:${String(salon.phone).replace(/\s/g, "")}`} title={t("callName", { name: salon.name })} style={{ color: "var(--ink)", fontWeight: 800 }}>{salon.phone}</a>
                       </>
                     ) : (
-                      "Contactez directement le salon pour prendre rendez-vous."
+                      t("contactDirect")
                     )}
                   </div>
                 </div>
@@ -879,9 +901,9 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
               <div style={stepBox}>
                 <StepHead
                   n={svc.isPack || !elig.length ? 2 : 3}
-                  title="Date"
+                  title={t("dateTitle")}
                   done={!!date}
-                  sub={date ? date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "Les jours barrés sont fermés"}
+                  sub={date ? fmtDay(date, { weekday: "long", day: "numeric", month: "long" }) : t("closedHint")}
                 />
                 <div style={{ maxWidth: 440, marginTop: 14 }}>{renderCal()}</div>
               </div>
@@ -892,15 +914,15 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
               <div style={{ ...stepBox, scrollMarginTop: 84 }} ref={slotsRef}>
                 <StepHead
                   n={svc.isPack || !elig.length ? 3 : 4}
-                  title="Heure"
+                  title={t("timeTitle")}
                   done={time != null}
-                  sub={time != null ? `${T(time)} · ${fmtD(totalM)}` : dateFull ? "Cette journée est complète" : `Créneaux du ${date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}`}
+                  sub={time != null ? `${T(time)} · ${fmtD(totalM)}` : dateFull ? t("dayFull") : t("slotsOf", { date: fmtDay(date, { weekday: "long", day: "numeric", month: "long" }) })}
                 />
                 {!dateFull && (
                   <div style={{ marginTop: 14 }}>
-                    {availLoading && !slots.length && <div style={{ fontSize: 13, color: "var(--muted)" }}>Recherche des créneaux…</div>}
+                    {availLoading && !slots.length && <div style={{ fontSize: 13, color: "var(--muted)" }}>{t("searching")}</div>}
                     {availErr && <div role="alert" style={{ fontSize: 13, color: "var(--red)", fontWeight: 600 }}>{availErr}</div>}
-                    {!availLoading && !availErr && !slots.length && <div style={{ fontSize: 13, color: "var(--muted)" }}>Aucun créneau ce jour — essayez une autre date.</div>}
+                    {!availLoading && !availErr && !slots.length && <div style={{ fontSize: 13, color: "var(--muted)" }}>{t("noSlots")}</div>}
                     {PERIODS.map(([label, inPeriod]) => {
                       const all = slots.filter(inPeriod)
                       if (!all.length) return null
@@ -909,7 +931,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
                       const list = open ? all : all.slice(0, SLOT_PREVIEW).concat(time != null && all.indexOf(time) >= SLOT_PREVIEW ? [time] : [])
                       return (
                         <div key={label} style={{ marginBottom: 12 }}>
-                          <div style={{ fontSize: 11.5, fontWeight: 800, color: "var(--muted)", marginBottom: 7 }}>{label}</div>
+                          <div style={{ fontSize: 11.5, fontWeight: 800, color: "var(--muted)", marginBottom: 7 }}>{t(label)}</div>
                           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(74px,1fr))", gap: 7 }}>
                             {list.map((m) => {
                               const on = time === m
@@ -923,7 +945,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
                           </div>
                           {!open && (
                             <button onClick={() => setOpenPeriods((xs) => [...xs, label])} style={{ marginTop: 7, background: "none", border: "none", padding: "4px 0", fontSize: 12.5, fontWeight: 700, color: "var(--ink)", cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3 }}>
-                              Afficher les {all.length - list.length} autres créneaux
+                              {t("showMore", { n: all.length - list.length })}
                             </button>
                           )}
                         </div>
@@ -932,7 +954,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
                   </div>
                 )}
                 {dateFull && !(salon.waitlist && !reschedId) && (
-                  <div style={{ marginTop: 12, fontSize: 13, color: "var(--muted-2)" }}>Essayez une autre date dans le calendrier.</div>
+                  <div style={{ marginTop: 12, fontSize: 13, color: "var(--muted-2)" }}>{t("tryOther")}</div>
                 )}
 
                 {/* Instead of a créneau: the waiting list — once a day is chosen,
@@ -948,10 +970,10 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
         {/* ── Sticky aside: recap + acompte + CTA ── */}
         <aside className="booking-aside">
           <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 18, padding: 20 }}>
-            <div style={{ ...lbl }}>Votre rendez-vous</div>
+            <div style={{ ...lbl }}>{t("yourBooking")}</div>
             <div style={{ marginTop: 10 }}>
               {!svc ? (
-                <div style={{ fontSize: 12.5, color: "var(--faint)" }}>Aucune prestation sélectionnée</div>
+                <div style={{ fontSize: 12.5, color: "var(--faint)" }}>{t("noService")}</div>
               ) : (
                 <div style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 12.5 }}>
                   <span style={{ fontWeight: 700, flex: 1, minWidth: 0 }}>{svc.n}</span>
@@ -960,37 +982,37 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
                 </div>
               )}
               <div style={{ display: "flex", marginTop: 10, fontSize: 12.5 }}>
-                <span style={{ color: "var(--muted)", width: 60 }}>Date</span>
+                <span style={{ color: "var(--muted)", width: 60 }}>{t("dateLbl")}</span>
                 <span style={{ fontWeight: 700, textTransform: "capitalize" }}>{dateLabel || "—"}{time != null ? ` · ${T(time)}` : ""}</span>
               </div>
             </div>
 
             {covered && (
               <div style={{ display: "flex", marginTop: 10, fontSize: 12.5 }}>
-                <span style={{ color: "var(--muted)", flex: 1 }}>Carnet « {abo.name} »</span>
-                <span style={{ fontWeight: 800, color: "var(--green)" }}>1 crédit</span>
+                <span style={{ color: "var(--muted)", flex: 1 }}>{t("carnetAside", { name: abo.name })}</span>
+                <span style={{ fontWeight: 800, color: "var(--green)" }}>{t("oneCredit")}</span>
               </div>
             )}
             {discount > 0 && (
               <div style={{ display: "flex", marginTop: 10, fontSize: 12.5 }}>
-                <span style={{ color: "var(--muted)", flex: 1 }}>Code {promo.code}</span>
-                <span style={{ fontWeight: 800, color: "var(--green)" }}>−{discount} TND</span>
+                <span style={{ color: "var(--muted)", flex: 1 }}>{t("promoRow", { code: promo.code })}</span>
+                <span style={{ fontWeight: 800, color: "var(--green)" }}>−{discount} {t("currency")}</span>
               </div>
             )}
             <div style={{ borderTop: "1px solid var(--line-soft)", marginTop: 12, paddingTop: 12, display: "flex", alignItems: "baseline" }}>
-              <span style={{ fontSize: 12.5, color: "var(--muted)" }}>Total{totalM > 0 ? ` · ${fmtD(totalM)}` : ""}</span>
+              <span style={{ fontSize: 12.5, color: "var(--muted)" }}>{t("total")}{totalM > 0 ? ` · ${fmtD(totalM)}` : ""}</span>
               <span style={{ flex: 1 }} />
               <span className="serif" style={{ fontSize: 22 }}>
-                {(discount > 0 || covered) && <span style={{ fontSize: 13, color: "var(--faint)", textDecoration: "line-through", marginRight: 7 }}>{subtotal}</span>}
-                {!svc ? "—" : onQuote ? "Sur devis" : <>{total} <span style={{ fontSize: 13 }}>TND</span></>}
+                {(discount > 0 || covered) && <span style={{ fontSize: 13, color: "var(--faint)", textDecoration: "line-through", marginInlineEnd: 7 }}>{subtotal}</span>}
+                {!svc ? "—" : onQuote ? t("onQuote") : <>{total} <span style={{ fontSize: 13 }}>{t("currency")}</span></>}
               </span>
             </div>
 
 
             <button onClick={goConfirm} disabled={!ready} className={ready ? "btn-gold" : undefined} style={{ width: "100%", marginTop: 14, background: ready ? "var(--gold)" : "var(--line-2)", color: ready ? "var(--on-gold)" : "var(--muted)", border: "none", borderRadius: 12, padding: "13px 16px", fontWeight: 800, fontSize: 13.5, cursor: ready ? "pointer" : "default" }}>
               {reschedId
-                ? submitting ? "Reprogrammation…" : "Confirmer le nouveau créneau"
-                : authReady && !user ? "Se connecter et réserver" : "Vérifier et confirmer"}
+                ? submitting ? t("reschedBusy") : t("confirmNewSlot")
+                : authReady && !user ? t("loginAndBook") : t("checkConfirm")}
             </button>
             {hint && <div style={{ fontSize: 11.5, color: "var(--faint)", textAlign: "center", marginTop: 8 }}>{hint}</div>}
             {submitErr && <div role="alert" style={{ fontSize: 12, color: "var(--red)", fontWeight: 700, textAlign: "center", marginTop: 8 }}>{submitErr}</div>}
@@ -998,16 +1020,16 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
             <div style={{ fontSize: 11.5, color: "var(--muted)", lineHeight: 1.6, marginTop: 12, borderTop: "1px solid var(--line-soft)", paddingTop: 10 }}>
               {reschedId
                 ? resched?.payment === "deposit"
-                  ? "Le paiement ne change pas — votre acompte payé reste valable pour le nouveau créneau."
-                  : "Le paiement ne change pas — réglez sur place comme prévu."
+                  ? t("paySameDeposit")
+                  : t("paySameOnsite")
                 : covered
-                  ? "Couvert par votre carnet — rien à régler au salon."
+                  ? t("termsCovered")
                   : !svc
-                    ? "Rien n’est payé en ligne : vous réglez au salon."
+                    ? t("nothingOnline")
                     : onQuote
                       ? QUOTE_NOTE
-                      : `Total de ${total} TND, à régler au salon.`}
-              <br />✓ Confirmation & rappel par e-mail
+                      : t("totalAtSalon", { total })}
+              <br />{t("emailReminder")}
             </div>
           </div>
         </aside>
@@ -1016,20 +1038,20 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
       {/* Phones: the recap and the button live at the bottom of the screen,
           where the thumb is — never a scroll away from the slot just picked. */}
       <div className="booking-bar-spacer" aria-hidden="true" />
-      <div className="booking-bar" role="region" aria-label="Votre rendez-vous">
+      <div className="booking-bar" role="region" aria-label={t("yourBooking")}>
         {submitErr && <div role="alert" style={{ fontSize: 12, color: "var(--red)", fontWeight: 700, marginBottom: 6 }}>{submitErr}</div>}
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {svc ? svc.n : "Aucune prestation"}
+              {svc ? svc.n : t("noServiceShort")}
             </div>
             <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textTransform: date && time != null ? "capitalize" : "none" }}>
               {date && time != null ? `${dateLabel} · ${T(time)}` : hint || ""}
             </div>
           </div>
-          <div style={{ textAlign: "right", flex: "none" }}>
-            {(discount > 0 || covered) && <div style={{ fontSize: 11, color: "var(--faint)", textDecoration: "line-through" }}>{subtotal} TND</div>}
-            <div className="serif" style={{ fontSize: 19, lineHeight: 1 }}>{!svc ? "—" : onQuote ? "Sur devis" : <>{total} <span style={{ fontSize: 11 }}>TND</span></>}</div>
+          <div style={{ textAlign: "end", flex: "none" }}>
+            {(discount > 0 || covered) && <div style={{ fontSize: 11, color: "var(--faint)", textDecoration: "line-through" }}>{subtotal} {t("currency")}</div>}
+            <div className="serif" style={{ fontSize: 19, lineHeight: 1 }}>{!svc ? "—" : onQuote ? t("onQuote") : <>{total} <span style={{ fontSize: 11 }}>{t("currency")}</span></>}</div>
           </div>
           <button
             onClick={goConfirm}
@@ -1037,7 +1059,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
             className={ready ? "btn-gold" : undefined}
             style={{ flex: "none", background: ready ? "var(--gold)" : "var(--line-2)", color: ready ? "var(--on-gold)" : "var(--muted)", border: "none", borderRadius: 12, padding: "12px 16px", fontWeight: 800, fontSize: 13.5, cursor: ready ? "pointer" : "default", minHeight: 46 }}
           >
-            {reschedId ? (submitting ? "…" : "Confirmer") : authReady && !user ? "Continuer" : "Réserver"}
+            {reschedId ? (submitting ? "…" : t("confirmShort")) : authReady && !user ? t("continue") : t("book")}
           </button>
         </div>
       </div>

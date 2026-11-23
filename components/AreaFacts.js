@@ -1,8 +1,7 @@
-import { PAY_RULE, CANCEL_RULE } from "@/lib/site"
-import { de } from "@/lib/fr"
-
-const fmt = (n) => String(n).replace(".", ",")
-const plural = (n, one, many) => (n > 1 ? many : one)
+import { getT } from "@/lib/i18n"
+import { getLocale } from "@/lib/i18n-server"
+import common from "@/messages/common"
+import listing, { num } from "@/messages/listing"
 
 /**
  * "Ce qu'il faut savoir" for a city listing — written from the listing's own
@@ -11,19 +10,24 @@ const plural = (n, one, many) => (n > 1 ? many : one)
  * offered services, the areas, the reviews. It replaced one paragraph repeated
  * on every city page, with claims ("l'une des meilleures offres de la région")
  * nothing backed. A sentence without data is simply left out.
+ * Each sentence is a whole template per language (messages/listing.js).
  */
-export default function AreaFacts({ title, stats, what, cityName }) {
+export default async function AreaFacts({ title, stats, what, cityName }) {
   if (!stats?.count) return null
+  const locale = await getLocale()
+  const t = getT(listing, locale)
+  const tc = getT(common, locale)
+  const fmt = (n) => num(locale, n)
   const { count, priceMin, priceMax, rating, reviews, areas = [], services = [] } = stats
 
-  const intro = `${count} ${plural(count, "salon", "salons")}${what ? ` ${de(what)}` : ""} à ${cityName} ${plural(count, "propose", "proposent")} la réservation en ligne sur Rezervy.`
+  const intro = t("factsIntro", { n: count, what, city: cityName })
   const price =
     priceMin == null
       ? null
       : priceMin === priceMax
-        ? `Les prestations affichées coûtent ${fmt(priceMin)} TND.`
-        : `Les prix affichés vont de ${fmt(priceMin)} à ${fmt(priceMax)} TND selon la prestation.`
-  const note = rating != null && reviews > 0 ? `Note moyenne : ${fmt(rating)}/5, sur ${reviews} avis de clientes.` : null
+        ? t("factsPriceOne", { p: fmt(priceMin) })
+        : t("factsPriceRange", { min: fmt(priceMin), max: fmt(priceMax) })
+  const note = rating != null && reviews > 0 ? t("factsNote", { r: fmt(rating), n: reviews }) : null
 
   return (
     <section style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 18, padding: 22, minWidth: 0 }}>
@@ -36,13 +40,13 @@ export default function AreaFacts({ title, stats, what, cityName }) {
         {services.length > 0 && (
           <>
             <h3 style={{ fontSize: 13, fontWeight: 800, color: "var(--ink)", margin: "14px 0 4px" }}>
-              {plural(services.length, "La prestation proposée", "Les prestations les plus proposées")}
+              {t("factsServices", { n: services.length })}
             </h3>
-            <ul style={{ margin: 0, paddingLeft: 18 }}>
+            <ul style={{ margin: 0, paddingInlineStart: 18 }}>
               {services.map((s) => (
                 <li key={s.name}>
-                  {s.name} — dès {fmt(s.from)} TND
-                  {count > 1 ? ` · ${s.salons} ${plural(s.salons, "salon", "salons")}` : ""}
+                  {s.name} — {t("fromPrice", { price: t("price", { n: fmt(s.from) }) })}
+                  {count > 1 ? ` · ${t("salons", { n: s.salons })}` : ""}
                 </li>
               ))}
             </ul>
@@ -51,13 +55,13 @@ export default function AreaFacts({ title, stats, what, cityName }) {
 
         {areas.length > 0 && (
           <p style={{ margin: "12px 0 0" }}>
-            <strong style={{ color: "var(--ink)" }}>{plural(areas.length, "Quartier", "Quartiers")} :</strong>{" "}
-            {areas.map((a) => (count > 1 ? `${a.name} (${a.count})` : a.name)).join(", ")}.
+            <strong style={{ color: "var(--ink)" }}>{t("factsAreas", { n: areas.length })}</strong>{" "}
+            {areas.map((a) => (count > 1 ? `${a.name} (${a.count})` : a.name)).join(t("listSep"))}.
           </p>
         )}
 
         <p style={{ margin: "12px 0 0" }}>
-          {PAY_RULE} {CANCEL_RULE} Confirmation et rappel par e-mail.
+          {tc("payRule")} {tc("cancelRule")} {t("factsMail")}
         </p>
       </div>
     </section>

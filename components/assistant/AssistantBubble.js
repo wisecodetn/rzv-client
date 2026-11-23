@@ -2,7 +2,10 @@
 import { Fragment, useEffect, useRef, useState } from "react"
 import Link from "@/components/Link"
 import { safeNext } from "@/lib/safe-next"
-import { usePathname } from "next/navigation"
+import { errorText } from "@/lib/errors"
+import { fromLabel, openLabel } from "@/lib/salon-i18n"
+import { useLocale, usePath, useT } from "@/components/LocaleProvider"
+import assistant from "@/messages/assistant"
 import "./assistant-bubble.css"
 import AssistantAvatar from "./AssistantAvatar"
 
@@ -30,19 +33,19 @@ const TEASER_AFTER_MS = 6000
 const MAX_CHARS = 800
 
 const LINKS = [
-  { href: "/salons", label: "Trouver un salon", d: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-4.3-4.3" },
-  { href: "/gerer-rendez-vous", label: "Gérer un rendez-vous", d: "M4 5h16v16H4z M4 9.5h16 M8.5 3v4 M15.5 3v4" },
-  { href: "/faqs", label: "Centre d’aide", d: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6 M12 17h.01" },
-  { href: "/contact", label: "Contacter l’équipe", d: "M4 6h16v12H4z M4 7l8 6 8-6" },
+  { href: "/salons", label: "linkSalons", d: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-4.3-4.3" },
+  { href: "/gerer-rendez-vous", label: "linkManage", d: "M4 5h16v16H4z M4 9.5h16 M8.5 3v4 M15.5 3v4" },
+  { href: "/faqs", label: "linkHelp", d: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6 M12 17h.01" },
+  { href: "/contact", label: "linkContact", d: "M4 6h16v12H4z M4 7l8 6 8-6" },
 ]
 
-const SUGGESTIONS = ["Trouver un salon près de chez moi", "La réservation est-elle payante ?", "Comment annuler un rendez-vous ?"]
+const SUGGESTIONS = ["sugg1", "sugg2", "sugg3"]
 
-/** What the assistant is doing while the visitor waits. */
+/** What the assistant is doing while the visitor waits (message keys). */
 const TOOL_LABELS = {
-  search_salons: "Je cherche des salons…",
-  get_salon: "Je consulte la fiche du salon…",
-  check_availability: "Je regarde les disponibilités…",
+  search_salons: "toolSearch",
+  get_salon: "toolSalon",
+  check_availability: "toolAvailability",
 }
 
 const store = {
@@ -78,11 +81,12 @@ const THUMB = "M7 10v12 M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 
 
 /** 👍 / 👎 under an answer — read by the team to fix what the assistant gets wrong. */
 function Feedback({ value, onChange }) {
+  const t = useT(assistant)
   return (
     <div className="rzv-assist-rate">
       {[
-        [1, "Réponse utile"],
-        [-1, "Réponse pas utile"],
+        [1, t("rateUseful")],
+        [-1, t("rateNotUseful")],
       ].map(([v, label]) => (
         <button
           key={v}
@@ -98,7 +102,7 @@ function Feedback({ value, onChange }) {
           </svg>
         </button>
       ))}
-      {value ? <span className="rzv-assist-rate-thanks">Merci pour votre avis</span> : null}
+      {value ? <span className="rzv-assist-rate-thanks">{t("rateThanks")}</span> : null}
     </div>
   )
 }
@@ -176,6 +180,7 @@ function Markdown({ text }) {
 }
 
 function SalonCards({ items }) {
+  const locale = useLocale()
   return (
     <div className="rzv-assist-cards">
       {items.slice(0, 3).map((s) => (
@@ -190,12 +195,12 @@ function SalonCards({ items }) {
               {s.rev ? ` · ★ ${s.rate} (${s.rev})` : ""}
             </span>
             <span className="rzv-assist-card-meta">
-              {s.from ? `dès ${s.from} TND` : ""}
+              {s.from ? fromLabel(locale, s.from) : ""}
               {s.from && s.status ? " · " : ""}
-              {s.status}
+              {openLabel(locale, s.status)}
             </span>
           </span>
-          <span aria-hidden="true" className="rzv-assist-arrow">
+          <span aria-hidden="true" className="rzv-assist-arrow flip-rtl">
             →
           </span>
         </Link>
@@ -217,8 +222,9 @@ function Sparks() {
 }
 
 function Typing({ label }) {
+  const t = useT(assistant)
   return (
-    <div className="rzv-assist-msg rzv-assist-typing" aria-label={label || "L’assistant écrit…"}>
+    <div className="rzv-assist-msg rzv-assist-typing" aria-label={label || t("typing")}>
       <i />
       <i />
       <i />
@@ -228,7 +234,11 @@ function Typing({ label }) {
 }
 
 export default function AssistantBubble() {
-  const pathname = usePathname()
+  // The page without its language prefix (what the API reads to know where the
+  // visitor is), and the language the visitor reads the site in.
+  const pathname = usePath()
+  const locale = useLocale()
+  const t = useT(assistant)
   const [ready, setReady] = useState(false)
   const [open, setOpen] = useState(false)
   const [teaser, setTeaser] = useState(false)
@@ -374,7 +384,7 @@ export default function AssistantBubble() {
       const res = await fetch("/api/assistant", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })), conversationId: cid, page: pathname }),
+        body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })), conversationId: cid, page: pathname, locale }),
         signal: ctrl.signal,
       })
       if (!res.ok || !res.body) {
@@ -385,7 +395,7 @@ export default function AssistantBubble() {
           setEnabled(false)
           return
         }
-        fail(err.message || "L’assistant ne répond pas pour le moment. Réessayez dans un instant.")
+        fail(errorText(err.message || err.code ? err : null, t("down"), locale))
         return
       }
       const reader = res.body.getReader()
@@ -409,7 +419,7 @@ export default function AssistantBubble() {
             setStep("")
             patchLast((m) => ({ ...m, content: m.content + ev.v }))
           } else if (ev.t === "tool") {
-            setStep(TOOL_LABELS[ev.v] || "Je vérifie…")
+            setStep(t(TOOL_LABELS[ev.v] || "toolOther"))
             // Text said before looking something up stays its own paragraph.
             patchLast((m) => (m.content && !m.content.endsWith("\n") ? { ...m, content: m.content + "\n\n" } : m))
           } else if (ev.t === "salons") {
@@ -417,12 +427,12 @@ export default function AssistantBubble() {
           } else if (ev.t === "saved") {
             patchLast((m) => ({ ...m, id: ev.id }))
           } else if (ev.t === "error") {
-            fail(ev.message)
+            fail(errorText(ev.message || ev.code ? ev : null, t("down"), locale))
           }
         }
       }
     } catch {
-      if (!ctrl.signal.aborted) fail("Connexion perdue. Réessayez dans un instant.")
+      if (!ctrl.signal.aborted) fail(t("lost"))
     } finally {
       // An answer that never started is not kept as an empty bubble.
       setMessages((list) => list.filter((m, i) => !(i === list.length - 1 && m.role === "assistant" && !m.content.trim())))
@@ -503,24 +513,24 @@ export default function AssistantBubble() {
             </span>
             <div style={{ minWidth: 0, flex: 1 }}>
               <div id="rzv-assist-title" className="rzv-assist-title">
-                Assistant Rezervy
+                {t("name")}
               </div>
               <div className="rzv-assist-sub">
                 {live ? (
-                  <span className="rzv-assist-soon rzv-assist-online">En ligne</span>
+                  <span className="rzv-assist-soon rzv-assist-online">{t("online")}</span>
                 ) : enabled === false ? (
-                  <span className="rzv-assist-soon">Indisponible</span>
+                  <span className="rzv-assist-soon">{t("unavailable")}</span>
                 ) : null}
               </div>
             </div>
             {live && messages.length > 0 && (
-              <button type="button" className="rzv-assist-x" onClick={reset} aria-label="Nouvelle conversation" title="Nouvelle conversation">
+              <button type="button" className="rzv-assist-x" onClick={reset} aria-label={t("newChat")} title={t("newChat")}>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5" />
                 </svg>
               </button>
             )}
-            <button type="button" className="rzv-assist-x" onClick={() => setOpen(false)} aria-label="Fermer l’assistant">
+            <button type="button" className="rzv-assist-x" onClick={() => setOpen(false)} aria-label={t("close")}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                 <path d="M18 6 6 18 M6 6l12 12" />
               </svg>
@@ -532,13 +542,10 @@ export default function AssistantBubble() {
               <Typing />
             ) : live ? (
               <>
-                <div className="rzv-assist-msg">
-                  Bonjour 👋 Je suis l’assistant Rezervy. Je peux vous aider à trouver un salon, connaître ses prix, ses horaires et
-                  ses disponibilités.
-                </div>
+                <div className="rzv-assist-msg">{t("greetLive")}</div>
                 {!messages.length && (
                   <div className="rzv-assist-chips" style={{ animationDelay: "120ms" }}>
-                    {SUGGESTIONS.map((s) => (
+                    {SUGGESTIONS.map((k) => t(k)).map((s) => (
                       <button key={s} type="button" className="rzv-assist-chip" onClick={() => send(s)}>
                         {s}
                       </button>
@@ -568,9 +575,9 @@ export default function AssistantBubble() {
               </>
             ) : (
               <>
-                <div className="rzv-assist-msg">Bonjour 👋 Je suis l’assistant Rezervy.</div>
+                <div className="rzv-assist-msg">{t("greetOff")}</div>
                 <div className="rzv-assist-msg" style={{ animationDelay: "120ms" }}>
-                  Je ne suis pas disponible pour le moment. En attendant, voici où trouver ce qu’il vous faut :
+                  {t("offText")}
                 </div>
                 <div className="rzv-assist-links" style={{ animationDelay: "240ms" }}>
                   {LINKS.map((l) => (
@@ -578,8 +585,8 @@ export default function AssistantBubble() {
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d={l.d} />
                       </svg>
-                      {l.label}
-                      <span aria-hidden="true" className="rzv-assist-arrow">
+                      {t(l.label)}
+                      <span aria-hidden="true" className="rzv-assist-arrow flip-rtl">
                         →
                       </span>
                     </Link>
@@ -605,27 +612,27 @@ export default function AssistantBubble() {
                   onChange={(e) => setDraft(e.target.value)}
                   maxLength={MAX_CHARS}
                   disabled={busy}
-                  placeholder={busy ? "L’assistant répond…" : "Posez votre question…"}
-                  aria-label="Votre message"
+                  placeholder={busy ? t("answering") : t("ask")}
+                  aria-label={t("yourMessage")}
                   autoComplete="off"
                 />
-                <button type="submit" className="rzv-assist-send" disabled={busy || !draft.trim()} aria-label="Envoyer">
+                <button type="submit" className="rzv-assist-send" disabled={busy || !draft.trim()} aria-label={t("send")}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M22 2 11 13 M22 2l-7 20-4-9-9-4z" />
                   </svg>
                 </button>
               </form>
               <div className="rzv-assist-note">
-                Réponses générées par IA · ne partagez pas d’informations personnelles.
-                {retention ? ` Conversations conservées ${retention} jours, de façon anonyme, pour améliorer l’assistant. ` : " "}
-                <Link href="/confidentialite#assistant">En savoir plus</Link>
+                {t("note")}
+                {retention ? ` ${t("noteRetention", { days: retention })} ` : " "}
+                <Link href="/confidentialite#assistant">{t("learnMore")}</Link>
               </div>
             </>
           ) : (
             /* Visibly not a working chat. */
             <div className="rzv-assist-foot">
-              <input className="rzv-assist-input" disabled placeholder="Assistant indisponible" aria-label="Message (assistant indisponible)" />
-              <button type="button" className="rzv-assist-send" disabled aria-label="Envoyer (assistant indisponible)">
+              <input className="rzv-assist-input" disabled placeholder={t("offPlaceholder")} aria-label={t("offInput")} />
+              <button type="button" className="rzv-assist-send" disabled aria-label={t("offSend")}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M22 2 11 13 M22 2l-7 20-4-9-9-4z" />
                 </svg>
@@ -638,9 +645,9 @@ export default function AssistantBubble() {
       {teaser && !open && (
         <div className="rzv-assist-teaser" role="status">
           <button type="button" className="rzv-assist-teaser-body" onClick={toggle}>
-            Bonjour ! Besoin d’un coup de main&nbsp;?
+            {t("teaser")}
           </button>
-          <button type="button" className="rzv-assist-teaser-x" onClick={dismissTeaser} aria-label="Masquer">
+          <button type="button" className="rzv-assist-teaser-x" onClick={dismissTeaser} aria-label={t("hide")}>
             ×
           </button>
         </div>
@@ -653,7 +660,7 @@ export default function AssistantBubble() {
         onClick={toggle}
         aria-expanded={open}
         aria-controls="rzv-assist-panel"
-        aria-label={open ? "Fermer l’assistant Rezervy" : "Ouvrir l’assistant Rezervy"}
+        aria-label={open ? t("closeBubble") : t("openBubble")}
       >
         <span className="rzv-assist-ring" aria-hidden="true" />
         <span className="rzv-assist-bob">

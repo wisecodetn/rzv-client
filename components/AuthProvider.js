@@ -1,6 +1,8 @@
 "use client"
 import { createContext, useCallback, useContext, useEffect, useState } from "react"
 import { purgeExpiredPending } from "@/lib/pending-booking"
+import { codedError } from "@/lib/errors"
+import { useLocale } from "./LocaleProvider"
 
 /* Real customer auth. Sessions are httpOnly cookies set by the API and proxied
    same-origin through /api/auth/* (see app/api/auth/[...path]/route.js) — no
@@ -19,26 +21,31 @@ const api = async (action, { method = "POST", body } = {}) => {
   })
   const data = await res.json().catch(() => null)
   if (!res.ok) {
+    // The API's message is French; its `code` lets errorText re-say it in the
+    // page's language (lib/errors.js).
     const e = new Error(data?.message || "Une erreur est survenue. Réessayez.")
-    e.code = data?.code
+    // No message at all (a proxy or HTML error page): "internal" lets errorText
+    // say the generic sentence in the page's language.
+    e.code = data?.code || (data?.message ? undefined : "internal")
     e.status = res.status
     throw e
   }
   return data
 }
 
-/* Google Identity Services loader (once). Needs NEXT_PUBLIC_GOOGLE_CLIENT_ID. */
+/* Google Identity Services loader (once). Needs NEXT_PUBLIC_GOOGLE_CLIENT_ID.
+   `hl` asks Google for its own words in the page's language. */
 let gisPromise = null
-const loadGis = () => {
+const loadGis = (hl) => {
   if (gisPromise) return gisPromise
   gisPromise = new Promise((resolve, reject) => {
     if (typeof window === "undefined") return reject(new Error("SSR"))
     if (window.google?.accounts?.oauth2) return resolve()
     const s = document.createElement("script")
-    s.src = "https://accounts.google.com/gsi/client"
+    s.src = `https://accounts.google.com/gsi/client${hl ? `?hl=${encodeURIComponent(hl)}` : ""}`
     s.async = true
     s.onload = () => resolve()
-    s.onerror = () => { gisPromise = null; reject(new Error("Impossible de charger Google.")) }
+    s.onerror = () => { gisPromise = null; reject(codedError("google/load")) }
     document.head.appendChild(s)
   })
   return gisPromise
@@ -47,6 +54,7 @@ const loadGis = () => {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
+  const locale = useLocale()
 
   // Session bootstrap — a single request: the /api/auth/me proxy refreshes an
   // expired access token server-side, so anonymous visitors cost one 401 and
@@ -86,25 +94,25 @@ export function AuthProvider({ children }) {
   /* Real Google OAuth (token flow): GIS popup → access token → verified server-side. */
   const googleAuth = useCallback(async () => {
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
-    if (!clientId) throw new Error("Connexion Google non configurée pour le moment.")
-    await loadGis()
+    if (!clientId) throw codedError("auth/google-unconfigured")
+    await loadGis(locale)
     const accessToken = await new Promise((resolve, reject) => {
       try {
         const tc = window.google.accounts.oauth2.initTokenClient({
           client_id: clientId,
           scope: "openid email profile",
-          callback: (r) => (r && r.access_token ? resolve(r.access_token) : reject(new Error("Connexion Google annulée."))),
-          error_callback: () => reject(new Error("Connexion Google annulée.")),
+          callback: (r) => (r && r.access_token ? resolve(r.access_token) : reject(codedError("google/cancelled"))),
+          error_callback: () => reject(codedError("google/cancelled")),
         })
         tc.requestAccessToken()
       } catch {
-        reject(new Error("Connexion Google indisponible."))
+        reject(codedError("google/unavailable"))
       }
     })
     const u = await api("google", { body: { accessToken } })
     setUser(u)
     return u
-  }, [])
+  }, [locale])
 
   /** Update profile (name/phone are persisted; email changes need verification — later). */
   const updateUser = useCallback(async (patch) => {

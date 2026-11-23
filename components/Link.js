@@ -1,4 +1,4 @@
-import NextLink from "next/link"
+import NextLink from "@/components/LocaleNextLink"
 import { titleOf } from "@/lib/link-title"
 
 /**

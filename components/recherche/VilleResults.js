@@ -1,10 +1,14 @@
 import Link from "@/components/Link"
+import TrackSearch from "@/components/TrackSearch"
 import SalonCard from "@/components/SalonCard"
 import JsonLd from "@/components/JsonLd"
 import SearchForm from "./SearchForm"
 import { breadcrumbLd, itemListLd } from "@/lib/jsonld"
 import AreaFacts from "@/components/AreaFacts"
 import { SITE, abs } from "@/lib/site"
+import { getT, localePath } from "@/lib/i18n"
+import { getLocale } from "@/lib/i18n-server"
+import listing, { num } from "@/messages/listing"
 import { querySalons, getCategories, getCoverage } from "@/lib/data"
 
 /**
@@ -13,6 +17,8 @@ import { querySalons, getCategories, getCoverage } from "@/lib/data"
  * copy and BreadcrumbList + CollectionPage + ItemList JSON-LD.
  */
 export default async function VilleResults({ city, page = 1 }) {
+  const locale = await getLocale()
+  const t = getT(listing, locale)
   const [q, categories, { pairs }] = await Promise.all([
     querySalons({ city: city.slug, page }),
     getCategories(),
@@ -26,7 +32,7 @@ export default async function VilleResults({ city, page = 1 }) {
   const present = new Map(pairs.filter((p) => p.city === city.slug).map((p) => [p.category, p.count]))
   const catLinks = categories.filter((c) => present.has(c.slug))
   const minFrom = q.stats?.priceMin ?? null
-  const avgRate = q.stats?.rating != null ? q.stats.rating.toFixed(1).replace(".", ",") : null
+  const avgRate = q.stats?.rating != null ? num(locale, q.stats.rating.toFixed(1), { minimumFractionDigits: 1 }) : null
 
   const nums = []
   for (let i = 1; i <= q.totalPages; i++) nums.push(i)
@@ -36,44 +42,49 @@ export default async function VilleResults({ city, page = 1 }) {
 
   return (
     <div className="wrap" style={{ padding: "28px 24px 60px" }}>
+      {page === 1 && <TrackSearch city={city.slug} results={q.total} />}
       <JsonLd
         data={[
           breadcrumbLd([
-            { name: "Accueil", url: "/" },
-            { name: "Salons", url: "/salons" },
-            { name: `Salons à ${city.name}`, url: base },
-          ]),
+            { name: t("home"), url: "/" },
+            { name: t("salonsCrumb"), url: "/salons" },
+            { name: t("salonsIn", { city: city.name }), url: base },
+          ], locale),
           {
             "@context": "https://schema.org",
             "@type": "CollectionPage",
-            "@id": abs(`${base}#collection`),
-            name: `Salons de beauté à ${city.name}`,
-            url: `${SITE.url}${base}`,
-            description: `${q.total} salon${q.total > 1 ? "s" : ""} à ${city.name}${catLinks.length ? ` (${catLinks.map((c) => c.name.toLowerCase()).join(", ")})` : ""}, à réserver en ligne sur Rezervy.`,
+            "@id": abs(`${localePath(locale, base)}#collection`),
+            name: t("beautyIn", { city: city.name }),
+            url: `${SITE.url}${localePath(locale, base)}`,
+            description: t("villeLdDesc", { n: q.total, city: city.name, cats: catLinks.map((c) => c.name.toLowerCase()).join(t("listSep")) }),
             isPartOf: { "@id": abs("/#website") },
           },
-          q.items.length ? itemListLd(q.items) : null,
+          q.items.length ? itemListLd(q.items, locale) : null,
         ]}
       />
 
-      <nav aria-label="Fil d’Ariane" style={{ fontSize: 12, color: "var(--muted)", display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-        <Link href="/" style={{ color: "var(--gold-dark)", fontWeight: 700 }}>Accueil</Link>
+      <nav aria-label={t("breadcrumb")} style={{ fontSize: 12, color: "var(--muted)", display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+        <Link href="/" style={{ color: "var(--gold-dark)", fontWeight: 700 }}>{t("home")}</Link>
         <span>/</span>
-        <Link href="/salons" style={{ color: "var(--gold-dark)", fontWeight: 700 }}>Salons</Link>
+        <Link href="/salons" style={{ color: "var(--gold-dark)", fontWeight: 700 }}>{t("salonsCrumb")}</Link>
         <span>/</span>
         <span style={{ fontWeight: 700, color: "var(--ink)" }}>{city.name}</span>
       </nav>
 
       <h1 className="serif" style={{ fontSize: 30, marginTop: 12, marginBottom: 0, fontWeight: 400 }}>
-        Salons de beauté à {city.name}
+        {t("beautyIn", { city: city.name })}
       </h1>
       <p style={{ color: "var(--muted)", fontSize: 13.5, marginTop: 8, maxWidth: 660, lineHeight: 1.7 }}>
         {q.total > 0 ? (
-          <>Réservez parmi {q.total} salon{q.total > 1 ? "s" : ""} à {city.name} — coiffure, barbier, onglerie, esthétique et spa.
-          Comparez les prix{minFrom != null ? <> (dès <strong style={{ color: "var(--ink)" }}>{String(minFrom).replace(".", ",")} TND</strong>)</> : null}, lisez les avis
-          {avgRate ? <> (note moyenne {avgRate}/5)</> : null} et réservez en ligne en quelques clics, confirmation par e-mail.</>
+          <>
+            {t("villeIntroA", { n: q.total, city: city.name })}
+            {minFrom != null ? <> ({t("fromWord")} <strong style={{ color: "var(--ink)" }}>{t("price", { n: num(locale, minFrom) })}</strong>)</> : null}
+            {t("villeIntroB")}
+            {avgRate ? t("villeRate", { r: avgRate }) : null}
+            {t("villeIntroC")}
+          </>
         ) : (
-          <>Aucun salon référencé à {city.name} pour le moment — élargissez votre recherche ou explorez une autre ville.</>
+          t("villeNone", { city: city.name })
         )}
       </p>
 
@@ -82,7 +93,7 @@ export default async function VilleResults({ city, page = 1 }) {
         <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
           {catLinks.map((c) => (
             <Link key={c.slug} href={`/${c.slug}/${city.slug}`} className="pill" style={{ fontSize: 12.5, fontWeight: 700, background: "var(--card)", border: "1px solid var(--line-2)", borderRadius: 999, padding: "7px 15px", color: "var(--ink)" }}>
-              {c.name} à {city.name} ({present.get(c.slug)})
+              {t("catInCity", { cat: c.name, city: city.name })} ({present.get(c.slug)})
             </Link>
           ))}
         </div>
@@ -91,7 +102,7 @@ export default async function VilleResults({ city, page = 1 }) {
       <SearchForm initial={{ city: city.slug, cityName: city.name }} />
 
       <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 18 }}>
-        {q.total} salon{q.total > 1 ? "s" : ""}{q.totalPages > 1 ? ` · page ${q.page}/${q.totalPages}` : ""}
+        {t("salons", { n: q.total })}{q.totalPages > 1 ? ` · ${t("pageOf", { page: q.page, total: q.totalPages })}` : ""}
       </div>
 
       {q.items.length > 0 ? (
@@ -101,17 +112,17 @@ export default async function VilleResults({ city, page = 1 }) {
           </div>
 
           {q.totalPages > 1 && (
-            <nav aria-label="Pagination" style={{ display: "flex", gap: 6, alignItems: "center", justifyContent: "center", flexWrap: "wrap", marginTop: 30 }}>
-              {q.page <= 1 ? <span style={pdis}>‹ Précédent</span> : <Link href={href(q.page - 1)} className="lift" style={pnav}>‹ Précédent</Link>}
+            <nav aria-label={t("pagination")} style={{ display: "flex", gap: 6, alignItems: "center", justifyContent: "center", flexWrap: "wrap", marginTop: 30 }}>
+              {q.page <= 1 ? <span style={pdis}><span className="flip-rtl">‹</span> {t("prev")}</span> : <Link href={href(q.page - 1)} className="lift" style={pnav}><span className="flip-rtl">‹</span> {t("prev")}</Link>}
               {nums.map((n) => n === q.page ? <span key={n} style={pactive}>{n}</span> : <Link key={n} href={href(n)} className="lift" style={pnav}>{n}</Link>)}
-              {q.page >= q.totalPages ? <span style={pdis}>Suivant ›</span> : <Link href={href(q.page + 1)} className="lift" style={pnav}>Suivant ›</Link>}
+              {q.page >= q.totalPages ? <span style={pdis}>{t("next")} <span className="flip-rtl">›</span></span> : <Link href={href(q.page + 1)} className="lift" style={pnav}>{t("next")} <span className="flip-rtl">›</span></Link>}
             </nav>
           )}
         </>
       ) : (
         <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 16, padding: "26px 22px", marginTop: 18, textAlign: "center" }}>
-          <div style={{ fontWeight: 800, fontSize: 15, color: "var(--muted)" }}>Aucun salon à {city.name} pour le moment</div>
-          <div style={{ fontSize: 13, color: "var(--faint)", marginTop: 6 }}>Explorez par catégorie :</div>
+          <div style={{ fontWeight: 800, fontSize: 15, color: "var(--muted)" }}>{t("villeNoneShort", { city: city.name })}</div>
+          <div style={{ fontSize: 13, color: "var(--faint)", marginTop: 6 }}>{t("exploreByCat")}</div>
           <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap", justifyContent: "center" }}>
             {categories.map((c) => (
               <Link key={c.slug} href={`/${c.slug}`} className="pill" style={{ fontSize: 12.5, fontWeight: 700, background: "var(--card)", border: "1px solid var(--line-2)", borderRadius: 999, padding: "7px 15px", color: "var(--ink)" }}>{c.name}</Link>
@@ -122,7 +133,7 @@ export default async function VilleResults({ city, page = 1 }) {
 
       {/* Editorial block — written from this city's real figures */}
       <div style={{ marginTop: 30, maxWidth: 760 }}>
-        <AreaFacts title={`Réserver un salon à ${city.name} : ce qu'il faut savoir`} stats={q.stats} cityName={city.name} />
+        <AreaFacts title={t("villeFactsTitle", { city: city.name })} stats={q.stats} cityName={city.name} />
       </div>
     </div>
   )

@@ -8,7 +8,11 @@
 
    Theme tokens only — the site is monochrome and has a dark theme. */
 
-const fmtDay = (d) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })
+import { useLocale, useT } from "@/components/LocaleProvider"
+import { fmtDate } from "@/lib/i18n"
+import booking from "@/messages/booking"
+
+const fmtDay = (locale, d) => fmtDate(locale, d, { day: "numeric", month: "long" })
 
 function Pips({ qty, used, taking }) {
   // Past ten, dots stop being readable — a bar says the same thing.
@@ -44,6 +48,7 @@ function Pips({ qty, used, taking }) {
 }
 
 function Option({ on, onClick, title, sub, price, was, badge }) {
+  const t = useT(booking)
   return (
     <button
       type="button"
@@ -51,7 +56,7 @@ function Option({ on, onClick, title, sub, price, was, badge }) {
       aria-pressed={on}
       style={{
         flex: "1 1 200px",
-        textAlign: "left",
+        textAlign: "start",
         cursor: "pointer",
         background: "var(--card)",
         border: `1.5px solid ${on ? "var(--ink)" : "var(--line-2)"}`,
@@ -87,20 +92,22 @@ function Option({ on, onClick, title, sub, price, was, badge }) {
         </span>
         <span style={{ display: "block", fontSize: 11.5, color: "var(--muted)", marginTop: 3 }}>{sub}</span>
       </span>
-      <span style={{ flex: "none", textAlign: "right" }}>
-        {was != null && <span style={{ display: "block", fontSize: 11, color: "var(--faint)", textDecoration: "line-through" }}>{was} TND</span>}
-        <span className="serif" style={{ fontSize: 18 }}>{price} <span style={{ fontSize: 11 }}>TND</span></span>
+      <span style={{ flex: "none", textAlign: "end" }}>
+        {was != null && <span style={{ display: "block", fontSize: 11, color: "var(--faint)", textDecoration: "line-through" }}>{was} {t("currency")}</span>}
+        <span className="serif" style={{ fontSize: 18 }}>{price} <span style={{ fontSize: 11 }}>{t("currency")}</span></span>
       </span>
     </button>
   )
 }
 
 export default function AboChooser({ abo, credit, options, onPickAbo, useAbo, setUseAbo, price, endDate, dateOk }) {
+  const t = useT(booking)
+  const locale = useLocale()
   const left = credit.left
   const after = useAbo ? left - 1 : left
   return (
     <section
-      aria-label="Payer avec mon carnet"
+      aria-label={t("aboAria")}
       style={{ marginTop: 18, border: "1px solid var(--line-2)", borderRadius: 16, overflow: "hidden", background: "var(--bg)" }}
     >
       {/* Header: which subscription, until when */}
@@ -115,7 +122,7 @@ export default function AboChooser({ abo, credit, options, onPickAbo, useAbo, se
           </svg>
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--muted)" }}>Votre carnet</div>
+          <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--muted)" }}>{t("yourCarnet")}</div>
           {options.length > 1 ? (
             <select
               value={abo.id}
@@ -129,9 +136,9 @@ export default function AboChooser({ abo, credit, options, onPickAbo, useAbo, se
           )}
         </div>
         {endDate && (
-          <div style={{ flex: "none", fontSize: 11.5, color: "var(--muted)", textAlign: "right" }}>
-            Valable jusqu'au
-            <div style={{ fontWeight: 800, color: "var(--ink)", fontSize: 12.5 }}>{fmtDay(endDate)}</div>
+          <div style={{ flex: "none", fontSize: 11.5, color: "var(--muted)", textAlign: "end" }}>
+            {t("validUntil")}
+            <div style={{ fontWeight: 800, color: "var(--ink)", fontSize: 12.5 }}>{fmtDay(locale, endDate)}</div>
           </div>
         )}
       </div>
@@ -140,8 +147,8 @@ export default function AboChooser({ abo, credit, options, onPickAbo, useAbo, se
       <div style={{ padding: "12px 16px", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
         <Pips qty={credit.qty} used={Math.min(credit.used, credit.qty)} taking={useAbo} />
         <div style={{ fontSize: 12.5, color: "var(--muted-2)" }}>
-          <b style={{ color: "var(--ink)" }}>{credit.service}</b> · {left} séance{left > 1 ? "s" : ""} disponible{left > 1 ? "s" : ""}
-          {useAbo && <> · il vous en restera <b style={{ color: "var(--ink)" }}>{after}</b></>}
+          <b style={{ color: "var(--ink)" }}>{credit.service}</b> · {t("sessionsLeft", { n: left })}
+          {useAbo && <>{t("willRemain")}<b style={{ color: "var(--ink)" }}>{after}</b></>}
         </div>
       </div>
 
@@ -150,18 +157,18 @@ export default function AboChooser({ abo, credit, options, onPickAbo, useAbo, se
         <Option
           on={useAbo}
           onClick={() => setUseAbo(true)}
-          title="Avec mon carnet"
-          badge="1 séance"
-          sub="Rien à régler pour cette prestation"
+          title={t("withCarnet")}
+          badge={t("oneSession")}
+          sub={t("nothingToPay")}
           price={0}
           was={price}
         />
-        <Option on={!useAbo} onClick={() => setUseAbo(false)} title="Régler au salon" sub="Votre séance reste disponible" price={price} />
+        <Option on={!useAbo} onClick={() => setUseAbo(false)} title={t("payAtSalon")} sub={t("sessionKept")} price={price} />
       </div>
 
       {useAbo && !dateOk && endDate && (
         <div style={{ margin: "0 16px 14px", background: "var(--red-soft)", border: "1px solid var(--red-line)", borderRadius: 10, padding: "9px 12px", fontSize: 12.5, color: "var(--red)", fontWeight: 700, lineHeight: 1.5 }}>
-          Votre carnet est valable jusqu'au {fmtDay(endDate)}. Choisissez une date avant, ou réglez au salon.
+          {t("carnetExpires", { date: fmtDay(locale, endDate) })}
         </div>
       )}
     </section>

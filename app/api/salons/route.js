@@ -29,6 +29,8 @@ export async function GET(request) {
       sort: filters.sort,
       filters,
       fresh: true,
+      // The page's language (?lang=en|ar): salons' own translations.
+      locale: ["fr", "en", "ar"].includes(sp.get("lang")) ? sp.get("lang") : "fr",
     })
     return NextResponse.json(res)
   } catch {

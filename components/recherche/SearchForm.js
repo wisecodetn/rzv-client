@@ -1,17 +1,20 @@
 "use client"
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useT } from "@/components/LocaleProvider"
 import { useCatalog } from "@/components/CatalogProvider"
+import listing from "@/messages/listing"
 
-const RATES = [[0, "Toutes les notes"], [4, "4 et +"], [4.5, "4,5 et +"]]
-const DISPOS = [["", "Peu importe"], ["today", "Disponible aujourd'hui"]]
-const SORTS = [["note", "Mieux notés"], ["avis", "Plus d'avis"], ["prixA", "Prix croissant"], ["prixD", "Prix décroissant"], ["dispo", "Disponibilité"]]
+// Labels are keys of messages/listing.js.
+const RATES = [[0, "rateAll"], [4, "rate4"], [4.5, "rate45"]]
+const DISPOS = [["", "dispoAny"], ["today", "dispoToday"]]
+const SORTS = [["note", "sortNote"], ["avis", "sortReviews"], ["prixA", "sortPriceAsc"], ["prixD", "sortPriceDesc"], ["dispo", "sortDispo"]]
 
 const sel = { background: "var(--card)", border: "1px solid var(--line-2)", borderRadius: 10, padding: "10px 12px", fontSize: 13, fontWeight: 600, color: "var(--ink)", outline: "none", cursor: "pointer", minWidth: 0 }
 const lab = { fontSize: 11, fontWeight: 800, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 5, display: "block" }
 
 export default function SearchForm({ initial }) {
   const router = useRouter()
+  const t = useT(listing)
   const { categories, cities } = useCatalog()
   const [q, setQ] = useState(initial.q || "")
   const [city, setCity] = useState(initial.city || "")
@@ -54,16 +57,16 @@ export default function SearchForm({ initial }) {
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 220, background: "var(--bg)", border: "1px solid var(--line-2)", borderRadius: 12, padding: "12px 14px" }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2.1" strokeLinecap="round"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3" /></svg>
-          <input className="shell-input" aria-label="Prestation, salon ou catégorie" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Prestation, salon, catégorie… (ex. balayage, barbier)" style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none", fontSize: 14.5, color: "var(--ink)", padding: 0 }} />
+          <input className="shell-input" aria-label={t("formAria")} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("formPlaceholder")} style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none", fontSize: 14.5, color: "var(--ink)", padding: 0 }} />
         </div>
         <button type="submit" className="btn-gold" style={{ background: "var(--gold)", color: "var(--on-gold)", border: "none", borderRadius: 12, padding: "13px 26px", display: "inline-flex", alignItems: "center", gap: 9, fontSize: 14, fontWeight: 800, cursor: "pointer", flex: "none" }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3" /></svg>
-          Rechercher
+          {t("search")}
         </button>
         {dirty && (
           <button type="button" onClick={reset} style={{ background: "var(--card)", color: "var(--muted)", border: "1px solid var(--line-2)", borderRadius: 12, padding: "13px 18px", display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 700, cursor: "pointer", flex: "none" }}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4M3 4v5h5" /></svg>
-            Réinitialiser
+            {t("reset")}
           </button>
         )}
       </div>
@@ -76,39 +79,39 @@ export default function SearchForm({ initial }) {
         aria-controls="search-filters"
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M3 5h18 M6 12h12 M10 19h4" /></svg>
-        Filtres{activeFilters ? ` (${activeFilters})` : ""}
-        <span style={{ marginLeft: "auto", fontSize: 12 }} aria-hidden="true">{showFilters ? "▲" : "▼"}</span>
+        {t("filters")}{activeFilters ? ` (${activeFilters})` : ""}
+        <span style={{ marginInlineStart: "auto", fontSize: 12 }} aria-hidden="true">{showFilters ? "▲" : "▼"}</span>
       </button>
 
       <div id="search-filters" className={`search-filters ${showFilters ? "" : "is-collapsed"}`} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12, marginTop: 14 }}>
         {/* A native select, like the filters beside it: keyboard and screen
             readers work as everywhere else, and nothing typed is silently
             ignored (the custom dropdown did both wrong). */}
-        <label><span style={lab}>Ville</span>
+        <label><span style={lab}>{t("city")}</span>
           <select value={city} onChange={(e) => setCity(e.target.value)} style={{ ...sel, width: "100%" }}>
-            <option value="">Toutes les villes</option>
+            <option value="">{t("allCities")}</option>
             {cities.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
           </select>
         </label>
-        <label><span style={lab}>Catégorie</span>
+        <label><span style={lab}>{t("category")}</span>
           <select value={category} onChange={(e) => setCategory(e.target.value)} style={{ ...sel, width: "100%" }}>
-            <option value="">Toutes les catégories</option>
+            <option value="">{t("allCats")}</option>
             {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
           </select>
         </label>
-        <label><span style={lab}>Note minimale</span>
+        <label><span style={lab}>{t("fNote")}</span>
           <select value={rate} onChange={(e) => setRate(e.target.value)} style={{ ...sel, width: "100%" }}>
-            {RATES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            {RATES.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
           </select>
         </label>
-        <label><span style={lab}>Disponibilité</span>
+        <label><span style={lab}>{t("fDispo")}</span>
           <select value={dispo} onChange={(e) => setDispo(e.target.value)} style={{ ...sel, width: "100%" }}>
-            {DISPOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            {DISPOS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
           </select>
         </label>
-        <label><span style={lab}>Trier par</span>
+        <label><span style={lab}>{t("sortBy")}</span>
           <select value={sort} onChange={(e) => setSort(e.target.value)} style={{ ...sel, width: "100%" }}>
-            {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            {SORTS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
           </select>
         </label>
       </div>

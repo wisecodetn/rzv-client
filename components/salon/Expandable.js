@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { useT } from "@/components/LocaleProvider"
+import salonMsgs from "@/messages/salon"
 
 /**
  * Long copy shown as a few lines with "Lire la suite".
@@ -9,6 +11,7 @@ import { useEffect, useRef, useState } from "react"
  * visible height is clipped. Short texts are shown whole, with no button.
  */
 export default function Expandable({ children, collapsedHeight = 220 }) {
+  const t = useT(salonMsgs)
   const box = useRef(null)
   const [open, setOpen] = useState(false)
   const [long, setLong] = useState(true) // assume long until measured, so the SSR page is already clipped
@@ -29,7 +32,7 @@ export default function Expandable({ children, collapsedHeight = 220 }) {
       </div>
       {long && (
         <button type="button" className="expandable-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-          {open ? "Réduire" : "Lire la suite"}
+          {open ? t("readLess") : t("readMore")}
         </button>
       )}
     </div>

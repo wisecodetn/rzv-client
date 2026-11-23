@@ -1,9 +1,10 @@
 "use client"
 import { useEffect, useState, useId } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useT, useLocalePath } from "../LocaleProvider"
 import { useAuth } from "../AuthProvider"
 import Logo from "../brand/Logo"
 import { safeNext } from "@/lib/safe-next"
+import auth from "@/messages/auth"
 
 export const linkStyle = { color: "var(--gold-dark)", fontWeight: 700 }
 
@@ -101,14 +102,15 @@ export function Field({ label, rightLabel, type = "text", value, onChange, ...re
 }
 
 export function PasswordField({ label, rightLabel, value, onChange, ...rest }) {
+  const t = useT(auth)
   const [show, setShow] = useState(false)
   const id = useId()
   return (
     <div style={{ marginBottom: 14 }}>
       <FieldHead id={id} label={label} rightLabel={rightLabel} />
       <div style={{ position: "relative" }}>
-        <input id={id} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} style={{ ...inputStyle, paddingRight: 42 }} {...rest} />
-        <button type="button" onClick={() => setShow((s) => !s)} aria-label="Afficher le mot de passe" aria-pressed={show} aria-controls={id} style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", width: 30, height: 30, borderRadius: 8, border: "none", background: "transparent", color: "var(--muted)", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+        <input id={id} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} style={{ ...inputStyle, paddingInlineEnd: 42 }} {...rest} />
+        <button type="button" onClick={() => setShow((s) => !s)} aria-label={t("showPassword")} aria-pressed={show} aria-controls={id} style={{ position: "absolute", insetInlineEnd: 6, top: "50%", transform: "translateY(-50%)", width: 30, height: 30, borderRadius: 8, border: "none", background: "transparent", color: "var(--muted)", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
           {show
             ? <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z M9.9 4.2 20 20 M1 1l22 22" /></svg>
             : <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg>}
@@ -139,10 +141,12 @@ export function Divider({ children }) {
 
 /** The terms and privacy policy, opened beside the form so a half-filled signup isn't lost. */
 export function TermsLinks() {
+  const t = useT(auth)
+  const lp = useLocalePath()
   return (
     <>
-      les <a href="/cgv" title="Conditions d’utilisation (nouvel onglet)" target="_blank" rel="noopener" style={linkStyle}>conditions d'utilisation</a> et la{" "}
-      <a href="/confidentialite" title="Politique de confidentialité (nouvel onglet)" target="_blank" rel="noopener" style={linkStyle}>politique de confidentialité</a>
+      {t("termsThe")}<a href={lp("/cgv")} title={t("termsTitle")} target="_blank" rel="noopener" style={linkStyle}>{t("terms")}</a>{t("termsAnd")}
+      <a href={lp("/confidentialite")} title={t("privacyTitle")} target="_blank" rel="noopener" style={linkStyle}>{t("privacy")}</a>
     </>
   )
 }
@@ -150,18 +154,20 @@ export function TermsLinks() {
 /** A Google sign-in can create the account in one click, with no checkbox — so
  *  the same acceptance is stated where the click happens. */
 export function GoogleConsent() {
+  const t = useT(auth)
   return (
     <div style={{ fontSize: 11.5, color: "var(--muted)", lineHeight: 1.5, marginTop: 8, textAlign: "center" }}>
-      En continuant avec Google, vous acceptez <TermsLinks />.
+      {t("googleConsentBefore")}<TermsLinks />{t("googleConsentAfter")}
     </div>
   )
 }
 
-export function GoogleButton({ onClick, loading, label = "Continuer avec Google" }) {
+export function GoogleButton({ onClick, loading, label }) {
+  const t = useT(auth)
   return (
     <button type="button" onClick={onClick} disabled={loading} className="lift" style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 11, background: "var(--card)", border: "1px solid var(--line-2)", borderRadius: 12, padding: "12px", fontSize: 14, fontWeight: 700, color: "var(--ink)", cursor: loading ? "default" : "pointer" }}>
       <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.6 6.1 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.3-.4-3.5z" /><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 13 24 13c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34.6 6.1 29.6 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" /><path fill="#4CAF50" d="M24 44c5.5 0 10.4-2.1 14.1-5.5l-6.5-5.5c-2.1 1.5-4.7 2.5-7.6 2.5-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.6 39.6 16.2 44 24 44z" /><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.2 5.5l6.5 5.5C41.4 36.5 44 30.8 44 24c0-1.3-.1-2.3-.4-3.5z" /></svg>
-      {label}
+      {label || t("google")}
     </button>
   )
 }

@@ -1,8 +1,10 @@
 "use client"
 import { useEffect, useState } from "react"
 import Link from "@/components/Link"
-import { useRouter } from "next/navigation"
+import { useLocale, useLocalePath, useRouter, useT } from "@/components/LocaleProvider"
+import { DEFAULT_LOCALE, fmtDate } from "@/lib/i18n"
 import { errorText } from "@/lib/errors"
+import booking from "@/messages/booking"
 
 /* Join the salon's waiting list instead of picking a créneau.
 
@@ -15,16 +17,16 @@ import { errorText } from "@/lib/errors"
    onto what the salon's matching understands. */
 
 const WHEN = [
-  { id: "asap", label: "Dès que possible" },
-  { id: "this_week", label: "Cette semaine" },
-  { id: "weekend", label: "Ce week-end" },
-  { id: "specific", label: "Un jour précis" },
+  { id: "asap", label: "whenAsap" },
+  { id: "this_week", label: "whenWeek" },
+  { id: "weekend", label: "whenWeekend" },
+  { id: "specific", label: "whenDay" },
 ]
 const MOMENT = [
-  { id: "any", label: "Peu importe" },
-  { id: "morning", label: "Le matin" },
-  { id: "afternoon", label: "L'après-midi" },
-  { id: "evening", label: "En fin de journée" },
+  { id: "any", label: "momentAny", tail: null },
+  { id: "morning", label: "momentMorning", tail: "tailMorning" },
+  { id: "afternoon", label: "momentAfternoon", tail: "tailAfternoon" },
+  { id: "evening", label: "momentEvening", tail: "tailEvening" },
 ]
 
 const lbl = { fontSize: 11, color: "var(--muted)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em" }
@@ -43,6 +45,9 @@ const dayKey = (dt) =>
 
 export default function WaitlistJoin({ salon, svc, staffId, date, user, authReady, full = false }) {
   const router = useRouter()
+  const lp = useLocalePath()
+  const t = useT(booking)
+  const locale = useLocale()
   const [open, setOpen] = useState(full)
   const [when, setWhen] = useState(full && date ? "specific" : "asap")
   const [moment, setMoment] = useState("any")
@@ -56,12 +61,12 @@ export default function WaitlistJoin({ salon, svc, staffId, date, user, authRead
     if (full && date) setWhen("specific")
   }, [full, date])
 
-  const dateLabel = date ? date.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : ""
+  const dateLabel = date ? fmtDate(locale, date, { weekday: "long", day: "numeric", month: "long" }) : ""
   const needsDate = when === "specific" && !date
 
   const signIn = () => {
     const back = `/salon/${salon.slug}/reserver?svc=${encodeURIComponent(svc.id)}`
-    router.push(`/connexion?next=${encodeURIComponent(back)}`)
+    router.push(`/connexion?next=${encodeURIComponent(lp(back))}`)
   }
 
   const join = async () => {
@@ -83,10 +88,10 @@ export default function WaitlistJoin({ salon, svc, staffId, date, user, authRead
       })
       const d = await res.json().catch(() => null)
       if (res.status === 401) return signIn()
-      if (!res.ok) throw new Error(d?.message || "Impossible de rejoindre la liste d'attente.")
+      if (!res.ok) throw Object.assign(new Error(d?.message || t("errJoin")), { code: d?.code })
       setJoined(d)
     } catch (e) {
-      setErr(errorText(e))
+      setErr(errorText(e, t("errJoin"), locale))
     } finally {
       setBusy(false)
     }
@@ -101,15 +106,18 @@ export default function WaitlistJoin({ salon, svc, staffId, date, user, authRead
   }
 
   if (joined) {
+    // The API words the window in French; other languages re-say the one that was sent.
+    const tail = MOMENT.find((m) => m.id === moment)?.tail
+    const head = when === "specific" && date ? t("onDay", { date: dateLabel }) : t(WHEN.find((w) => w.id === when)?.label)
+    const windowLabel = locale === DEFAULT_LOCALE ? joined.window : tail ? `${head}, ${t(tail)}` : head
     return (
       <div style={box}>
-        <div style={{ fontWeight: 800, fontSize: 13.5, color: "var(--green)" }}>✓ Vous êtes sur la liste d'attente</div>
+        <div style={{ fontWeight: 800, fontSize: 13.5, color: "var(--green)" }}>{t("joinedTitle")}</div>
         <div style={{ fontSize: 12.5, color: "var(--muted-2)", marginTop: 6, lineHeight: 1.6 }}>
-          {joined.service} · <b style={{ color: "var(--ink)" }}>{joined.window}</b>. Si un créneau se libère, {salon.name} vous le
-          proposera{user?.phone ? <> et pourra vous joindre au <b style={{ color: "var(--ink)" }}>{user.phone}</b></> : null}.
+          {joined.service} · <b style={{ color: "var(--ink)" }}>{windowLabel}</b>. {t("joinedOffer", { salon: salon.name })}{user?.phone ? <>{t("joinedPhone")}<b style={{ color: "var(--ink)" }}>{user.phone}</b></> : null}.
           <br />
-          Suivez ou retirez votre demande dans{" "}
-          <Link href="/compte/rendez-vous" style={{ color: "var(--gold-dark)", fontWeight: 700 }}>Mes rendez-vous</Link>.
+          {t("trackIn")}{" "}
+          <Link href="/compte/rendez-vous" style={{ color: "var(--gold-dark)", fontWeight: 700 }}>{t("myBookings")}</Link>.
         </div>
       </div>
     )
@@ -119,12 +127,12 @@ export default function WaitlistJoin({ salon, svc, staffId, date, user, authRead
     return (
       <div style={{ ...box, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: 200 }}>
-          <div style={{ fontWeight: 800, fontSize: 13 }}>Aucun créneau ne vous convient ?</div>
+          <div style={{ fontWeight: 800, fontSize: 13 }}>{t("noSlotFits")}</div>
           <div style={{ fontSize: 12, color: "var(--muted-2)", marginTop: 3 }}>
-            Rejoignez la liste d'attente : le salon vous proposera un créneau dès qu'il s'en libère un.
+            {t("joinPitch")}
           </div>
         </div>
-        <button onClick={() => setOpen(true)} style={{ ...chip(true), padding: "9px 15px" }}>Rejoindre la liste d'attente</button>
+        <button onClick={() => setOpen(true)} style={{ ...chip(true), padding: "9px 15px" }}>{t("join")}</button>
       </div>
     )
   }
@@ -132,48 +140,47 @@ export default function WaitlistJoin({ salon, svc, staffId, date, user, authRead
   return (
     <div style={box}>
       <div style={{ fontWeight: 800, fontSize: 13.5, color: "var(--gold-dark)" }}>
-        {full ? "Cette journée est complète — rejoignez la liste d'attente" : "Liste d'attente"}
+        {full ? t("fullJoin") : t("waitlist")}
       </div>
       <div style={{ fontSize: 12.5, color: "var(--muted-2)", marginTop: 5, lineHeight: 1.6 }}>
-        Dites-nous quand vous êtes disponible. Si un créneau se libère pour <b style={{ color: "var(--ink)" }}>{svc.n}</b>, le salon vous le
-        proposera en priorité.
+        {t("tellUsA")} <b style={{ color: "var(--ink)" }}>{svc.n}</b>{t("tellUsB")}
       </div>
 
-      <div style={{ ...lbl, marginTop: 14 }}>Quand ?</div>
+      <div style={{ ...lbl, marginTop: 14 }}>{t("when")}</div>
       <div style={{ display: "flex", gap: 7, marginTop: 8, flexWrap: "wrap" }}>
         {WHEN.map((w) => (
           <button type="button" key={w.id} aria-pressed={when === w.id} onClick={() => setWhen(w.id)} style={chip(when === w.id)}>
-            {w.id === "specific" && date ? <span style={{ textTransform: "capitalize" }}>{`Le ${dateLabel}`}</span> : w.label}
+            {w.id === "specific" && date ? <span style={{ textTransform: "capitalize" }}>{t("onDay", { date: dateLabel })}</span> : t(w.label)}
           </button>
         ))}
       </div>
       {needsDate && (
-        <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 7 }}>Choisissez le jour dans le calendrier ci-dessus.</div>
+        <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 7 }}>{t("pickDay")}</div>
       )}
 
-      <div style={{ ...lbl, marginTop: 14 }}>À quel moment ?</div>
+      <div style={{ ...lbl, marginTop: 14 }}>{t("moment")}</div>
       <div style={{ display: "flex", gap: 7, marginTop: 8, flexWrap: "wrap" }}>
         {MOMENT.map((m) => (
-          <button type="button" key={m.id} aria-pressed={moment === m.id} onClick={() => setMoment(m.id)} style={chip(moment === m.id)}>{m.label}</button>
+          <button type="button" key={m.id} aria-pressed={moment === m.id} onClick={() => setMoment(m.id)} style={chip(moment === m.id)}>{t(m.label)}</button>
         ))}
       </div>
 
       <label htmlFor="wl-note" style={{ ...lbl, display: "block", marginTop: 14 }}>
-        Message au salon <span style={{ textTransform: "none", fontWeight: 600, letterSpacing: 0 }}>(optionnel)</span>
+        {t("note")} <span style={{ textTransform: "none", fontWeight: 600, letterSpacing: 0 }}>{t("optional")}</span>
       </label>
       <textarea
         id="wl-note"
         value={note}
         onChange={(e) => setNote(e.target.value.slice(0, 300))}
         rows={2}
-        placeholder="Ex. : disponible dès 15 min de préavis"
+        placeholder={t("notePlaceholder")}
         style={{ width: "100%", marginTop: 8, background: "var(--bg)", border: "1px solid var(--line-strong)", borderRadius: 10, padding: "9px 12px", fontSize: 13, color: "var(--ink)", outline: "none", resize: "vertical", fontFamily: "inherit" }}
       />
 
       <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 12, flexWrap: "wrap" }}>
         {authReady && !user ? (
           <button onClick={signIn} className="btn-gold" style={{ background: "var(--gold)", color: "var(--on-gold)", border: "none", borderRadius: 10, padding: "10px 18px", fontWeight: 800, fontSize: 12.5, cursor: "pointer" }}>
-            Se connecter pour rejoindre
+            {t("signInJoin")}
           </button>
         ) : (
           <button
@@ -182,11 +189,11 @@ export default function WaitlistJoin({ salon, svc, staffId, date, user, authRead
             className={needsDate || busy ? undefined : "btn-gold"}
             style={{ background: needsDate || busy ? "var(--line-2)" : "var(--gold)", color: needsDate || busy ? "var(--faint)" : "var(--on-gold)", border: "none", borderRadius: 10, padding: "10px 18px", fontWeight: 800, fontSize: 12.5, cursor: needsDate || busy ? "default" : "pointer" }}
           >
-            {busy ? "Envoi…" : "Rejoindre la liste d'attente"}
+            {busy ? t("sending") : t("join")}
           </button>
         )}
         {!full && (
-          <button type="button" onClick={() => setOpen(false)} style={{ background: "transparent", border: "none", padding: 0, font: "inherit", fontSize: 12, fontWeight: 700, color: "var(--muted)", cursor: "pointer" }}>Annuler</button>
+          <button type="button" onClick={() => setOpen(false)} style={{ background: "transparent", border: "none", padding: 0, font: "inherit", fontSize: 12, fontWeight: 700, color: "var(--muted)", cursor: "pointer" }}>{t("cancel")}</button>
         )}
       </div>
       {err && <div role="alert" style={{ fontSize: 12, color: "var(--red)", fontWeight: 700, marginTop: 8 }}>{err}</div>}

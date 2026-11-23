@@ -4,7 +4,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { serializeJsonLd } from "../lib/jsonld.js"
 import { sanitizeRichHtml, demoteHeadings } from "../lib/rich-html.js"
-import { safeNext } from "../lib/safe-next.js"
+import { safeNext, returnPath } from "../lib/safe-next.js"
 
 const BS = String.fromCharCode(92) // a backslash, without escaping games
 
@@ -49,4 +49,15 @@ test("safeNext: only paths on this site", () => {
   assert.equal(safeNext("/salon/x/reserver?confirm=1"), "/salon/x/reserver?confirm=1")
   assert.equal(safeNext("/compte#rdv"), "/compte#rdv")
   assert.equal(safeNext("nope", "/"), "/", "custom fallback")
+})
+
+test("returnPath: the return address after login drops the language prefix and stays on-site", () => {
+  assert.equal(returnPath("/en/salon/x/reserver?confirm=1"), "/salon/x/reserver?confirm=1")
+  assert.equal(returnPath("/ar/compte"), "/compte")
+  assert.equal(returnPath("/salon/x"), "/salon/x")
+  assert.equal(returnPath("/en"), "/")
+  assert.equal(returnPath("/en//evil.tn"), "/compte", "a prefix cannot smuggle a protocol-relative URL")
+  assert.equal(returnPath("//evil.tn"), "/compte")
+  assert.equal(returnPath("https://evil.tn"), "/compte")
+  assert.equal(returnPath(null), "/compte")
 })

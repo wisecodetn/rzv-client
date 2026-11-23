@@ -54,8 +54,9 @@ test("every route FILE at the root of app/ passes (share image, robots, sitemap,
 test("STATIC_ROOTS lists every static top-level route", () => {
   // A static route missing from the list would be checked as a category and
   // refused: the whole page would 404. Read the app directory itself.
-  const app = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "app")
+  const app = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "app", "[locale]")
   const dirs = readdirSync(app).filter((d) => statSync(path.join(app, d)).isDirectory() && !d.startsWith("[") && !d.startsWith("("))
   for (const d of dirs) assert.ok(STATIC_ROOTS.has(d), `app/${d} is missing from STATIC_ROOTS`)
-  for (const d of STATIC_ROOTS) assert.ok(dirs.includes(d), `STATIC_ROOTS names app/${d}, which does not exist`)
+  // app/api stays at the root of app/ (route handlers have no language).
+  for (const d of STATIC_ROOTS) assert.ok(dirs.includes(d) || d === "api", `STATIC_ROOTS names app/${d}, which does not exist`)
 })

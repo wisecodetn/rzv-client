@@ -4,9 +4,12 @@ import { getSiteContent } from "@/lib/site-content"
 import { getCategories, getCities, getCoverage } from "@/lib/data"
 import Logo from "./brand/Logo"
 import NewsletterForm from "./newsletter/NewsletterForm"
+import LanguageSwitcher from "./LanguageSwitcher"
+import { serverT } from "@/lib/i18n-server"
+import common from "@/messages/common"
 
-const Social = ({ href, d, label }) => (
-  <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (nouvel onglet)`} title={`Rezervy sur ${label}`} className="pill" style={{ width: 34, height: 34, borderRadius: "50%", border: "1px solid var(--line-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "var(--muted-2)" }}>
+const Social = ({ href, d, label, t }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t("socialNewTab", { label })} title={t("socialOn", { label })} className="pill" style={{ width: 34, height: 34, borderRadius: "50%", border: "1px solid var(--line-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "var(--muted-2)" }}>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
   </a>
 )
@@ -26,7 +29,7 @@ const F = ({ href, children }) => (
 )
 
 export default async function Footer() {
-  const [categories, cities, { social }, coverage] = await Promise.all([getCategories(), getCities(), getSiteContent(), getCoverage()])
+  const [categories, cities, { social }, coverage, t] = await Promise.all([getCategories(), getCities(), getSiteContent(), getCoverage(), serverT(common)])
   // Cities that have salons, busiest first — the first six of the catalogue
   // linked to empty pages.
   const footCities = cities
@@ -39,13 +42,13 @@ export default async function Footer() {
         {/* Newsletter */}
         <section className="nl-band" aria-labelledby="nl-band-title">
           <div className="nl-band-text">
-            <h2 id="nl-band-title" className="nl-band-title">La newsletter Rezervy</h2>
-            <p className="nl-band-sub">Nouveaux salons, conseils beauté et nouveautés — un e-mail de temps en temps, jamais de spam.</p>
+            <h2 id="nl-band-title" className="nl-band-title">{t("nlTitle")}</h2>
+            <p className="nl-band-sub">{t("nlSub")}</p>
           </div>
           <div className="nl-band-form">
             <NewsletterForm source="footer" />
             <p className="nl-fine">
-              Désinscription en un clic. <Link href="/confidentialite" prefetch={false}>Confidentialité</Link>
+              {t("nlFine")} <Link href="/confidentialite" prefetch={false}>{t("lPrivacy")}</Link>
             </p>
           </div>
         </section>
@@ -55,67 +58,67 @@ export default async function Footer() {
           <div>
             <Logo size={28} wordSize={24} />
             <p style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.65, marginTop: 10, maxWidth: 260 }}>
-              La façon la plus simple de réserver coiffure, barbier, onglerie et spa en Tunisie — en ligne, 24h/24, sans frais.
+              {t("footAbout")}
             </p>
             {/* Only the profiles an admin entered (Site client → Réseaux sociaux) — never a "#" link. */}
             {Object.values(social).some(Boolean) && (
               <div style={{ display: "flex", gap: 9, marginTop: 16 }}>
-                {social.instagram && <Social href={social.instagram} label="Instagram" d={<><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" /></>} />}
-                {social.facebook && <Social href={social.facebook} label="Facebook" d={<path d="M15 3h-2a4 4 0 0 0-4 4v3H6v4h3v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h2z" />} />}
-                {social.tiktok && <Social href={social.tiktok} label="TikTok" d={<path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />} />}
-                {social.x && <Social href={social.x} label="X" d={<path d="M4 4l16 16 M20 4L4 20" />} />}
+                {social.instagram && <Social t={t} href={social.instagram} label="Instagram" d={<><rect x="2" y="2" width="20" height="20" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" /></>} />}
+                {social.facebook && <Social t={t} href={social.facebook} label="Facebook" d={<path d="M15 3h-2a4 4 0 0 0-4 4v3H6v4h3v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h2z" />} />}
+                {social.tiktok && <Social t={t} href={social.tiktok} label="TikTok" d={<path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />} />}
+                {social.x && <Social t={t} href={social.x} label="X" d={<path d="M4 4l16 16 M20 4L4 20" />} />}
               </div>
             )}
           </div>
 
-          <Col title="Découvrir">
+          <Col title={t("colDiscover")}>
             {categories.map((c) => <F key={c.slug} href={`/${c.slug}`}>{c.name}</F>)}
           </Col>
           {footCities.length > 0 && (
-            <Col title="Villes populaires">
-              {footCities.map((c) => <F key={c.slug} href={`/salons/${c.slug}`}>Salons à {c.name}</F>)}
+            <Col title={t("colCities")}>
+              {footCities.map((c) => <F key={c.slug} href={`/salons/${c.slug}`}>{t("salonsIn", { city: c.name })}</F>)}
             </Col>
           )}
-          <Col title="Rezervy">
-            <F href="/a-propos">À propos</F>
-            <F href="/tarifs">Tarifs</F>
-            <F href="/zones-activites">Zones d'activités</F>
-            <F href="/blog">Blog</F>
-            <F href="/liste-attente">Liste d’attente</F>
-            <F href="/contact">Nous contacter</F>
+          <Col title={t("colRezervy")}>
+            <F href="/a-propos">{t("lAbout")}</F>
+            <F href="/tarifs">{t("lPricing")}</F>
+            <F href="/zones-activites">{t("lZones")}</F>
+            <F href="/blog">{t("lBlog")}</F>
+            <F href="/liste-attente">{t("lWaitlist")}</F>
+            <F href="/contact">{t("lContact")}</F>
           </Col>
-          <Col title="Partenaires">
-            <F href="/devenir-partenaire">Devenir partenaire</F>
-            <F href="/referentiel-candidature">Référentiel de candidature</F>
-            <F href="/solutions-entreprises">Solutions entreprises</F>
-            <F href="/collaboration-marques">Collaboration marques</F>
+          <Col title={t("colPartners")}>
+            <F href="/devenir-partenaire">{t("lPartner")}</F>
+            <F href="/referentiel-candidature">{t("lReferential")}</F>
+            <F href="/solutions-entreprises">{t("lBusiness")}</F>
+            <F href="/collaboration-marques">{t("lBrands")}</F>
           </Col>
-          <Col title="Offrir & fidélité">
-            <F href="/carte-cadeau">Carte cadeau</F>
-            <F href="/cagnotte">Cagnotte</F>
-            <F href="/fidelite">Fidélité</F>
-            <F href="/parrainage">Parrainage</F>
+          <Col title={t("colGifts")}>
+            <F href="/carte-cadeau">{t("lGiftCard")}</F>
+            <F href="/cagnotte">{t("lPot")}</F>
+            <F href="/fidelite">{t("lLoyalty")}</F>
+            <F href="/parrainage">{t("lReferral")}</F>
           </Col>
-          <Col title="Aide">
-            <F href="/faqs">Questions fréquentes</F>
-            <F href="/glossaire">Glossaire</F>
-            <F href="/assistant">Assistant Rezervy</F>
-            <F href="/gerer-rendez-vous">Gérer un rendez-vous</F>
-            <F href="/cgv">Conditions générales</F>
-            <F href="/confidentialite">Confidentialité</F>
-            <F href="/mentions-legales">Mentions légales</F>
+          <Col title={t("colHelp")}>
+            <F href="/faqs">{t("lFaq")}</F>
+            <F href="/glossaire">{t("lGlossary")}</F>
+            <F href="/assistant">{t("lAssistant")}</F>
+            <F href="/gerer-rendez-vous">{t("lManage")}</F>
+            <F href="/cgv">{t("lTerms")}</F>
+            <F href="/confidentialite">{t("lPrivacy")}</F>
+            <F href="/mentions-legales">{t("lLegal")}</F>
           </Col>
         </div>
 
         {/* Bottom bar */}
         <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginTop: 36, paddingTop: 18, borderTop: "1px solid var(--line)", fontSize: 12, color: "var(--muted)" }}>
-          <span>© 2026 Rezervy — la beauté, sur rendez-vous</span>
+          <span>{t("copyright")}</span>
           <div style={{ flex: 1 }} />
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>Tunisie · Français</span>
-          <a href={SITE.proUrl} title="Espace professionnel — Rezervy Pro (nouvel onglet)" target="_blank" rel="noopener noreferrer" className="link-soft" style={{ color: "var(--muted)" }}>Espace professionnel</a>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>{t("countryLang")} <LanguageSwitcher compact up /></span>
+          <a href={SITE.proUrl} title={t("proSpaceTitle")} target="_blank" rel="noopener noreferrer" className="link-soft" style={{ color: "var(--muted)" }}>{t("proSpace")}</a>
           <span>
-            Rezervy est édité par{" "}
-            <a href="https://wisecode.tn" title="Wise Code, éditeur de Rezervy (nouvel onglet)" target="_blank" rel="noopener" className="link-soft" style={{ color: "var(--ink)", fontWeight: 700 }}>{OPERATOR.name}</a>
+            {t("publishedBy")}{" "}
+            <a href="https://wisecode.tn" title={t("publisherTitle")} target="_blank" rel="noopener" className="link-soft" style={{ color: "var(--ink)", fontWeight: 700 }}>{OPERATOR.name}</a>
             {" "}· {OPERATOR.city}
           </span>
         </div>

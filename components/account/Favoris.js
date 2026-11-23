@@ -1,19 +1,20 @@
 "use client"
 import { useFavorites } from "../FavoritesProvider"
 import SalonCard from "../SalonCard"
-import { Card, H, Empty } from "./shared"
+import { Card, H, Empty, useAccountT } from "./shared"
 
 /* ── Mes favoris ─────────────────────────────────────────────────── */
 export function Favoris() {
   const { salons, ready } = useFavorites()
+  const { t } = useAccountT()
   return (
     <>
-      <H>Mes favoris</H>
-      <div style={{ fontSize: 13, color: "var(--muted)", marginBottom: 16 }}>Vos salons préférés, à portée de clic.</div>
+      <H>{t("favTitle")}</H>
+      <div style={{ fontSize: 13, color: "var(--muted)", marginBottom: 16 }}>{t("favSub")}</div>
       {!ready ? (
-        <Card style={{ textAlign: "center", padding: "30px 20px", color: "var(--faint)", fontSize: 13 }}>Chargement…</Card>
+        <Card style={{ textAlign: "center", padding: "30px 20px", color: "var(--faint)", fontSize: 13 }}>{t("loading")}</Card>
       ) : salons.length === 0 ? (
-        <Empty title="Aucun favori pour le moment" sub="Ajoutez des salons à vos favoris depuis leur page." cta="Explorer les salons" href="/salons" />
+        <Empty title={t("favEmpty")} sub={t("favEmptySub")} cta={t("exploreSalons")} href="/salons" />
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(250px,1fr))", gap: 16, minWidth: 0 }}>
           {/* The marketplace's own card: same photo, logo, rating and price —

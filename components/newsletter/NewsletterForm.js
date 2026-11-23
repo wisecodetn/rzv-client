@@ -1,6 +1,8 @@
 "use client"
 import { useState } from "react"
 import { usePathname } from "next/navigation"
+import { useT } from "@/components/LocaleProvider"
+import common from "@/messages/common"
 
 /** Shared with the home modal: once someone has signed up, never ask again. */
 export const NL_KEY = "rzv:newsletter"
@@ -28,6 +30,7 @@ export const nlStore = {
  */
 export default function NewsletterForm({ source = "footer", tone, autoFocus = false, onDone }) {
   const pathname = usePathname()
+  const t = useT(common)
   const [email, setEmail] = useState("")
   const [state, setState] = useState("idle") // idle | busy | done | error
   const [msg, setMsg] = useState("")
@@ -46,13 +49,13 @@ export default function NewsletterForm({ source = "footer", tone, autoFocus = fa
         body: JSON.stringify({ email: email.trim(), source, page: pathname, website: form.website?.value || "" }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data?.message || "L’inscription a échoué — réessayez.")
+      if (!res.ok) throw new Error(data?.message || t("nlFailed"))
       nlStore.set({ status: "subscribed", at: Date.now() })
       setState("done")
       onDone?.()
     } catch (err) {
       setState("error")
-      setMsg(err.message || "L’inscription a échoué — réessayez.")
+      setMsg(err.message || t("nlFailed"))
     }
   }
 
@@ -65,7 +68,7 @@ export default function NewsletterForm({ source = "footer", tone, autoFocus = fa
           </svg>
         </span>
         <span>
-          <b>Plus qu’une étape !</b> Confirmez votre inscription grâce au lien envoyé à <b>{email.trim()}</b>.
+          <b>{t("nlDoneStrong")}</b> {t("nlDone", { email: email.trim() })}
         </span>
       </div>
     )
@@ -76,7 +79,7 @@ export default function NewsletterForm({ source = "footer", tone, autoFocus = fa
       {/* Honeypot: invisible to people, irresistible to bots. */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="nl-hp" />
       <label className="nl-field">
-        <span className="sr-only">Votre adresse e-mail</span>
+        <span className="sr-only">{t("nlEmail")}</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M4 6h16v12H4z M4 7l8 6 8-6" />
         </svg>
@@ -86,7 +89,7 @@ export default function NewsletterForm({ source = "footer", tone, autoFocus = fa
           required
           autoComplete="email"
           inputMode="email"
-          placeholder="Votre adresse e-mail"
+          placeholder={t("nlEmail")}
           value={email}
           autoFocus={autoFocus}
           onChange={(e) => {
@@ -98,7 +101,7 @@ export default function NewsletterForm({ source = "footer", tone, autoFocus = fa
         />
       </label>
       <button type="submit" className="nl-btn" disabled={state === "busy" || !email.trim()}>
-        {state === "busy" ? "Inscription…" : "Je m’inscris"}
+        {state === "busy" ? t("nlBusy") : t("nlSubmit")}
       </button>
       {state === "error" && (
         <div id={`nl-err-${source}`} className="nl-err" role="alert">

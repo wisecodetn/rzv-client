@@ -1,7 +1,8 @@
 "use client"
 import { useState } from "react"
 import Link from "@/components/Link"
-import { useRouter } from "next/navigation"
+import { useRouter, useT, useLocale } from "../LocaleProvider"
+import auth from "@/messages/auth"
 import { useAuth } from "../AuthProvider"
 import { AuthLayout, Field, SubmitBtn, ErrorMsg, SuccessMsg, linkStyle, useGuestOnly } from "./AuthUI"
 import { errorText } from "@/lib/errors"
@@ -9,6 +10,8 @@ import { errorText } from "@/lib/errors"
 export default function ForgotForm() {
   const redirecting = useGuestOnly()
   const router = useRouter()
+  const t = useT(auth)
+  const locale = useLocale()
   const { forgotPassword } = useAuth()
   const [email, setEmail] = useState("")
   const [err, setErr] = useState("")
@@ -18,13 +21,13 @@ export default function ForgotForm() {
   const submit = async (e) => {
     e.preventDefault()
     setErr("")
-    if (!/^\S+@\S+\.\S+$/.test(email)) { setErr("Adresse e-mail invalide."); return }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { setErr(t("badEmail")); return }
     setLoading(true)
     try {
       await forgotPassword(email.trim().toLowerCase())
       setSent(true)
     } catch (ex) {
-      setErr(errorText(ex, "Une erreur est survenue. Réessayez."))
+      setErr(errorText(ex, undefined, locale))
     } finally {
       setLoading(false)
     }
@@ -33,28 +36,28 @@ export default function ForgotForm() {
 
   return (
     <AuthLayout
-      title="Mot de passe oublié"
-      subtitle={sent ? "" : "Entrez votre e-mail et nous vous enverrons un code de vérification."}
-      footer={<><Link href="/connexion" style={linkStyle}>‹ Retour à la connexion</Link></>}
+      title={t("forgotTitle")}
+      subtitle={sent ? "" : t("forgotSub")}
+      footer={<><Link href="/connexion" title={t("backToLogin")} style={linkStyle}><span className="flip-rtl" aria-hidden="true">‹</span> {t("backToLogin")}</Link></>}
     >
       {sent ? (
         <>
           <SuccessMsg>
-            Si un compte est associé à <b>{email}</b>, un code de vérification à 6 chiffres vient d'être envoyé. Pensez à vérifier vos spams.
+            {t("forgotSentBefore")}<b>{email}</b>{t("forgotSentAfter")}
           </SuccessMsg>
           <button
             onClick={() => router.push(`/reinitialiser-mot-de-passe?email=${encodeURIComponent(email.trim().toLowerCase())}`)}
             className="btn-gold"
             style={{ width: "100%", marginTop: 14, background: "var(--gold)", color: "var(--on-gold)", border: "none", borderRadius: 12, padding: "13px 16px", fontWeight: 800, fontSize: 13.5, cursor: "pointer" }}
           >
-            Saisir le code
+            {t("enterCode")}
           </button>
         </>
       ) : (
         <form onSubmit={submit}>
           <ErrorMsg>{err}</ErrorMsg>
-          <Field label="E-mail" type="email" value={email} onChange={setEmail} placeholder="vous@exemple.tn" autoComplete="email" required />
-          <SubmitBtn loading={loading}>Envoyer le code</SubmitBtn>
+          <Field label={t("email")} type="email" value={email} onChange={setEmail} placeholder={t("emailPh")} autoComplete="email" required />
+          <SubmitBtn loading={loading}>{t("sendCode")}</SubmitBtn>
         </form>
       )}
     </AuthLayout>

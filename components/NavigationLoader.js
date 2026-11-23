@@ -2,6 +2,8 @@
 import { Suspense, useEffect, useRef, useState } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { LogoMark } from "./brand/Logo"
+import { splitLocale, translator } from "@/lib/i18n"
+import cards from "@/messages/cards"
 
 /* Page-to-page loading indicator — SEO-safe by construction.
 
@@ -53,6 +55,9 @@ function Loader() {
   const pathname = usePathname()
   const search = useSearchParams()
   const routeKey = `${pathname}?${search?.toString() ?? ""}`
+  // Mounted above the LocaleProvider (root layout): the language is read
+  // from the address itself.
+  const t = translator(cards, splitLocale(pathname || "/").locale)
   const [phase, setPhase] = useState("idle") // idle | loading | done
   const [overlay, setOverlay] = useState(false)
   const timers = useRef([])
@@ -109,7 +114,7 @@ function Loader() {
             <span className="rzv-mark-loop" style={{ color: "var(--ink)" }}>
               <LogoMark size={34} />
             </span>
-            <span className="rzv-nav-label">Chargement…</span>
+            <span className="rzv-nav-label">{t("loading")}</span>
           </div>
         </div>
       )}

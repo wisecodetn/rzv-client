@@ -1,5 +1,7 @@
 "use client"
 import { useEffect, useState } from "react"
+import { useT } from "./LocaleProvider"
+import common from "@/messages/common"
 
 const Sun = () => (
   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -13,6 +15,7 @@ const Moon = () => (
 )
 
 export default function ThemeToggle() {
+  const t = useT(common)
   const [theme, setTheme] = useState("light")
   useEffect(() => {
     setTheme(document.documentElement.getAttribute("data-theme") || "light")
@@ -28,8 +31,8 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      aria-label={theme === "dark" ? "Passer en clair" : "Passer en sombre"}
-      title={theme === "dark" ? "Mode clair" : "Mode sombre"}
+      aria-label={theme === "dark" ? t("themeToLight") : t("themeToDark")}
+      title={theme === "dark" ? t("themeLight") : t("themeDark")}
       style={{
         width: 36, height: 36, borderRadius: "50%", border: "1px solid var(--line-2)", background: "transparent",
         color: "var(--muted-2)", display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none",

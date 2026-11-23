@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import SalonCard from "./SalonCard"
+import { useT } from "./LocaleProvider"
+import cards from "@/messages/cards"
 
 const DELAY_MS = 4500
 
@@ -16,7 +18,13 @@ const DELAY_MS = 4500
  * stops while the visitor is on it (hover, focus, touch), while the tab is
  * hidden, and entirely for people who asked for reduced motion.
  */
+/* Right-to-left pages scroll the other way: browsers count scrollLeft from 0
+   down to negative values. `pos` is the distance from the start in both. */
+const isRtl = (el) => getComputedStyle(el).direction === "rtl"
+const pos = (el) => (isRtl(el) ? -el.scrollLeft : el.scrollLeft)
+
 export default function PartnersCarousel({ salons }) {
+  const t = useT(cards)
   const track = useRef(null)
   const [paused, setPaused] = useState(false)
   const [overflow, setOverflow] = useState(false)
@@ -35,10 +43,11 @@ export default function PartnersCarousel({ salons }) {
     (dir) => {
       const el = track.current
       if (!el) return
-      const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4
+      const sign = isRtl(el) ? -1 : 1
+      const end = pos(el) + el.clientWidth >= el.scrollWidth - 4
       if (dir > 0 && end) el.scrollTo({ left: 0, behavior: "smooth" })
-      else if (dir < 0 && el.scrollLeft <= 4) el.scrollTo({ left: el.scrollWidth, behavior: "smooth" })
-      else el.scrollBy({ left: dir * step(), behavior: "smooth" })
+      else if (dir < 0 && pos(el) <= 4) el.scrollTo({ left: sign * el.scrollWidth, behavior: "smooth" })
+      else el.scrollBy({ left: sign * dir * step(), behavior: "smooth" })
     },
     [step],
   )
@@ -49,8 +58,8 @@ export default function PartnersCarousel({ salons }) {
     if (!el) return
     const measure = () => {
       setOverflow(el.scrollWidth > el.clientWidth + 4)
-      setAtStart(el.scrollLeft <= 4)
-      setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4)
+      setAtStart(pos(el) <= 4)
+      setAtEnd(pos(el) + el.clientWidth >= el.scrollWidth - 4)
     }
     measure()
     el.addEventListener("scroll", measure, { passive: true })
@@ -81,7 +90,7 @@ export default function PartnersCarousel({ salons }) {
       onBlur={() => setPaused(false)}
       onTouchStart={() => setPaused(true)}
     >
-      <div ref={track} className="partners-track" role="list" aria-label="Salons partenaires de Rezervy">
+      <div ref={track} className="partners-track" role="list" aria-label={t("partnersList")}>
         {salons.map((s) => (
           <div key={s.slug} role="listitem" className="partners-item">
             <SalonCard salon={s} />
@@ -90,11 +99,13 @@ export default function PartnersCarousel({ salons }) {
       </div>
       {overflow && (
         <>
-          <button type="button" className="partners-arrow" data-side="prev" aria-label="Salons précédents" onClick={() => go(-1)} disabled={atStart && atEnd}>
-            ‹
+          {/* Inline logical insets beat the stylesheet's left/right, so on a
+              right-to-left page "previous" sits on the right and "next" on the left. */}
+          <button type="button" className="partners-arrow" data-side="prev" aria-label={t("partnersPrev")} onClick={() => go(-1)} disabled={atStart && atEnd} style={{ insetInlineStart: -16, insetInlineEnd: "auto" }}>
+            <span className="flip-rtl">‹</span>
           </button>
-          <button type="button" className="partners-arrow" data-side="next" aria-label="Salons suivants" onClick={() => go(1)} disabled={atStart && atEnd}>
-            ›
+          <button type="button" className="partners-arrow" data-side="next" aria-label={t("partnersNext")} onClick={() => go(1)} disabled={atStart && atEnd} style={{ insetInlineEnd: -16, insetInlineStart: "auto" }}>
+            <span className="flip-rtl">›</span>
           </button>
         </>
       )}

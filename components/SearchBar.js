@@ -1,7 +1,8 @@
 "use client"
 import { useEffect, useRef, useMemo, useState } from "react"
-import { useRouter } from "next/navigation"
+import { useLocale, useRouter, useT } from "./LocaleProvider"
 import { useCatalog } from "./CatalogProvider"
+import search from "@/messages/search"
 
 const EMPTY = { cats: [], subs: [], estabs: [] }
 
@@ -9,6 +10,8 @@ const optId = (list, key) => `sb-${list}-${key}`
 
 export default function SearchBar() {
   const router = useRouter()
+  const t = useT(search)
+  const locale = useLocale()
   const { categories, cities } = useCatalog()
 
   const [q, setQ] = useState("")
@@ -31,8 +34,8 @@ export default function SearchBar() {
     const hit = suggestCache.current.get(key)
     if (hit) { setSearchResults(hit); return }
     let alive = true
-    const t = setTimeout(() => {
-      fetch(`/api/suggest?q=${encodeURIComponent(term)}`)
+    const timer = setTimeout(() => {
+      fetch(`/api/suggest?q=${encodeURIComponent(term)}&lang=${locale}`)
         .then((r) => (r.ok ? r.json() : EMPTY))
         .then((d) => {
           if (!alive) return
@@ -43,7 +46,7 @@ export default function SearchBar() {
         })
         .catch(() => {})
     }, 200)
-    return () => { alive = false; clearTimeout(t) }
+    return () => { alive = false; clearTimeout(timer) }
   }, [q, qOpen])
 
   // ---- results for the "Où ?" field ----
@@ -81,7 +84,7 @@ export default function SearchBar() {
   const clearQ = () => { setQ(""); setSelectedCat(null) }
   const clearVille = () => { setVille(""); setSelectedCity(null) }
 
-  const label = { position: "absolute", top: -8, left: 13, background: "var(--bg)", padding: "0 5px", fontSize: 11.5, color: "var(--muted-2)", fontWeight: 500, zIndex: 2 }
+  const label = { position: "absolute", top: -8, insetInlineStart: 13, background: "var(--bg)", padding: "0 5px", fontSize: 11.5, color: "var(--muted-2)", fontWeight: 500, zIndex: 2 }
   const box = (focused) => ({
     display: "flex", alignItems: "center", gap: 10,
     border: `1px solid ${focused ? "var(--gold)" : "var(--line-strong)"}`,
@@ -97,12 +100,12 @@ export default function SearchBar() {
   zIndex: 20, paddingBottom: 6,
 }
 
-  const Ico = ({ t }) => (
+  const Ico = ({ k }) => (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold-dark)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-      {t === "cat" && <path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z" />}
-      {t === "sub" && <path d="M12 3l2.1 4.6L19 8.3l-3.5 3.3.9 4.9L12 14.9 7.6 16.5l.9-4.9L5 8.3l4.9-.7z" />}
-      {t === "est" && <path d="M3 9l1-5h16l1 5 M4 9v11h16V9 M9 20v-6h6v6" />}
-      {t === "city" && <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />}
+      {k === "cat" && <path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z" />}
+      {k === "sub" && <path d="M12 3l2.1 4.6L19 8.3l-3.5 3.3.9 4.9L12 14.9 7.6 16.5l.9-4.9L5 8.3l4.9-.7z" />}
+      {k === "est" && <path d="M3 9l1-5h16l1 5 M4 9v11h16V9 M9 20v-6h6v6" />}
+      {k === "city" && <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />}
     </svg>
   )
   /* Both fields are WAI-ARIA comboboxes: ↑/↓ move through the suggestions,
@@ -110,14 +113,14 @@ export default function SearchBar() {
      are one flat list, rendered under their group headings. */
   const { cats, subs, estabs } = searchResults
   const qGroups = !q.trim()
-    ? [["Catégories", categories.map((c) => ({ key: `c-${c.slug}`, t: "cat", label: c.name, sub: "Catégorie", pick: () => pickCategory(c) }))]]
+    ? [[t("groupCats"), categories.map((c) => ({ key: `c-${c.slug}`, t: "cat", label: c.name, sub: t("catSub"), pick: () => pickCategory(c) }))]]
     : [
-        ["Catégories", cats.map((c) => ({ key: `c-${c.slug}`, t: "cat", label: c.name, sub: "Catégorie", pick: () => pickCategory(c) }))],
-        ["Prestations", subs.map((n) => ({ key: `s-${n.slug}`, t: "sub", label: n.name, sub: n.topName, pick: () => pickCategory(n) }))],
-        ["Établissements", estabs.map((e) => ({ key: `e-${e.slug}`, t: "est", label: e.name, sub: e.sub || "Salon", pick: () => pickEstab(e.slug) }))],
+        [t("groupCats"), cats.map((c) => ({ key: `c-${c.slug}`, t: "cat", label: c.name, sub: t("catSub"), pick: () => pickCategory(c) }))],
+        [t("groupSubs"), subs.map((n) => ({ key: `s-${n.slug}`, t: "sub", label: n.name, sub: n.topName, pick: () => pickCategory(n) }))],
+        [t("groupEstabs"), estabs.map((e) => ({ key: `e-${e.slug}`, t: "est", label: e.name, sub: e.sub || t("estabSub"), pick: () => pickEstab(e.slug) }))],
       ].filter(([, rows]) => rows.length)
   const qOptions = qGroups.flatMap(([, rows]) => rows)
-  const villeOptions = cityOpts.map((c) => ({ key: `v-${c.slug}`, t: "city", label: c.name, sub: c.total ? `${c.total} salon${c.total > 1 ? "s" : ""}` : undefined, pick: () => pickCity(c) }))
+  const villeOptions = cityOpts.map((c) => ({ key: `v-${c.slug}`, t: "city", label: c.name, sub: c.total ? t("salonCount", { n: c.total }) : undefined, pick: () => pickCity(c) }))
 
   const [qActive, setQActive] = useState(-1)
   const [villeActive, setVilleActive] = useState(-1)
@@ -164,7 +167,7 @@ export default function SearchBar() {
       className="row-hover"
       style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 14px", cursor: "pointer", background: active ? "var(--accent-soft)" : undefined }}
     >
-      <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 7, background: "var(--accent-soft)", display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none" }}><Ico t={o.t} /></span>
+      <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 7, background: "var(--accent-soft)", display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none" }}><Ico k={o.t} /></span>
       <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.label}</div>
         {o.sub && <div style={{ fontSize: 11, color: "var(--muted)" }}>{o.sub}</div>}
@@ -178,7 +181,7 @@ export default function SearchBar() {
     <div style={{ display: "flex", gap: 10, marginTop: 26, flexWrap: "wrap", maxWidth: 680, pointerEvents: "auto" }}>
       {/* ---- Que cherchez-vous ? ---- */}
       <div className="sb-q" style={{ position: "relative", flex: 2, minWidth: 200 }}>
-        <label htmlFor="sb-q-input" style={label}>Que cherchez-vous ?</label>
+        <label htmlFor="sb-q-input" style={label}>{t("whatLabel")}</label>
         <div style={box(qOpen)}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2.1" strokeLinecap="round">
             <path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3" />
@@ -196,18 +199,18 @@ export default function SearchBar() {
             onChange={(e) => { setQ(e.target.value); setSelectedCat(null); setQOpen(true) }}
             onFocus={(e) => { setQOpen(true); setVilleOpen(false); e.target.select() }}
             onKeyDown={keyNav(qOpen, setQOpen, qOptions, qActive, setQActive)}
-            placeholder="Ex. balayage, coupe homme…"
+            placeholder={t("whatPlaceholder")}
             style={inp}
           />
-          {q ? <button type="button" aria-label="Effacer la recherche" onClick={clearQ} style={clearBtn}>×</button> : null}
+          {q ? <button type="button" aria-label={t("clearWhat")} onClick={clearQ} style={clearBtn}>×</button> : null}
         </div>
         {qOpen && (
           <>
             <div onClick={() => setQOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 19 }} />
             {/* tabIndex -1: a scrolling list is a Tab stop in Chrome; focus stays in the field. */}
-            <div id="sb-q-list" role="listbox" aria-label="Suggestions" tabIndex={-1} className="autocomplete-scroll" style={dropdown}>
+            <div id="sb-q-list" role="listbox" aria-label={t("suggestions")} tabIndex={-1} className="autocomplete-scroll" style={dropdown}>
               {q.trim() && !qOptions.length ? (
-                <div role="status" style={{ padding: "14px", fontSize: 12.5, color: "var(--muted)" }}>Aucun résultat pour « {q.trim()} ».</div>
+                <div role="status" style={{ padding: "14px", fontSize: 12.5, color: "var(--muted)" }}>{t("noResults", { q: q.trim() })}</div>
               ) : (
                 qGroups.map(([title, rows]) => (
                   <div key={title} role="group" aria-label={title}>
@@ -226,7 +229,7 @@ export default function SearchBar() {
 
       {/* ---- Où ? ---- */}
       <div style={{ position: "relative", flex: 1, minWidth: 150 }}>
-        <label htmlFor="sb-ville-input" style={label}>Où ?</label>
+        <label htmlFor="sb-ville-input" style={label}>{t("whereLabel")}</label>
         <div style={box(villeOpen)}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
@@ -244,17 +247,17 @@ export default function SearchBar() {
             onChange={(e) => { setVille(e.target.value); setSelectedCity(null); setVilleOpen(true) }}
             onFocus={(e) => { setVilleOpen(true); setQOpen(false); e.target.select() }}
             onKeyDown={keyNav(villeOpen, setVilleOpen, villeOptions, villeActive, setVilleActive)}
-            placeholder="Ex. La Marsa"
+            placeholder={t("wherePlaceholder")}
             style={inp}
           />
-          {ville ? <button type="button" aria-label="Effacer la ville" onClick={clearVille} style={clearBtn}>×</button> : null}
+          {ville ? <button type="button" aria-label={t("clearWhere")} onClick={clearVille} style={clearBtn}>×</button> : null}
         </div>
         {villeOpen && (
           <>
             <div onClick={() => setVilleOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 19 }} />
-            <div id="sb-ville-list" role="listbox" aria-label="Villes" tabIndex={-1} className="autocomplete-scroll" style={{ ...dropdown, maxHeight: 280 }}>
+            <div id="sb-ville-list" role="listbox" aria-label={t("cities")} tabIndex={-1} className="autocomplete-scroll" style={{ ...dropdown, maxHeight: 280 }}>
               {villeOptions.length === 0 ? (
-                <div role="status" style={{ padding: "14px", fontSize: 12.5, color: "var(--muted)" }}>Aucune ville trouvée.</div>
+                <div role="status" style={{ padding: "14px", fontSize: 12.5, color: "var(--muted)" }}>{t("noCity")}</div>
               ) : (
                 villeOptions.map((o, i) => <Row key={o.key} o={o} list="v" active={i === villeActive} />)
               )}
@@ -273,7 +276,7 @@ export default function SearchBar() {
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
           <path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3" />
         </svg>
-        Rechercher
+        {t("submit")}
       </button>
     </div>
   )

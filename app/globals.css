@@ -1383,3 +1383,30 @@ a:focus-visible .rzv-mark-dot {
 @media (max-width: 1000px) and (min-width: 861px) {
   .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 }
+
+/* ── Right-to-left (Arabic pages: <html lang="ar" dir="rtl">) ───────────── */
+/* Barlow has no Arabic letters: Arabic pages use IBM Plex Sans Arabic for
+   everything (it carries Latin letters and digits too). */
+html[lang="ar"]:root {
+  --font-sans: var(--font-ar);
+}
+html[lang="ar"] body {
+  letter-spacing: 0;
+}
+/* Directional glyphs and icons (→ › chevrons) point the other way in RTL. */
+[dir="rtl"] .flip-rtl {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+/* The page-load bar grows from the reading start. */
+[dir="rtl"] .rzv-navbar-progress {
+  transform-origin: right center;
+}
+/* Arabic: the filter drawer sits on the left, so it slides in from the left. */
+@keyframes drawer-in-rtl {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+[dir="rtl"] .filter-drawer {
+  animation-name: drawer-in-rtl;
+}

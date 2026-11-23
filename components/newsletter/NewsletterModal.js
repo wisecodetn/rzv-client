@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "@/components/Link"
 import NewsletterForm, { nlStore } from "./NewsletterForm"
 import { LogoMark } from "../brand/Logo"
+import { useT } from "../LocaleProvider"
+import cards from "@/messages/cards"
 
 /* The home page's newsletter invitation.
 
@@ -16,11 +18,7 @@ const DELAY_MS = 15000
 const SCROLL_RATIO = 0.4
 const SNOOZE_MS = 30 * 86_400_000
 
-const PERKS = [
-  "Les nouveaux salons près de chez vous",
-  "Nos conseils et tendances beauté",
-  "Les nouveautés de Rezervy",
-]
+const PERKS = ["nlPerk1", "nlPerk2", "nlPerk3"]
 
 /** No auto-focus on touch screens: it would throw the keyboard up unasked. */
 const finePointer = () => typeof window !== "undefined" && window.matchMedia?.("(pointer: fine)").matches
@@ -33,6 +31,7 @@ function shouldOffer() {
 }
 
 export default function NewsletterModal() {
+  const t = useT(cards)
   const [open, setOpen] = useState(false)
   const [done, setDone] = useState(false)
   const boxRef = useRef(null)
@@ -116,7 +115,7 @@ export default function NewsletterModal() {
   return (
     <div className="nl-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div ref={boxRef} className="nl-modal" role="dialog" aria-modal="true" aria-labelledby="nl-modal-title" aria-describedby="nl-modal-desc">
-        <button type="button" className="nl-modal-x" onClick={close} aria-label="Fermer">
+        <button type="button" className="nl-modal-x" onClick={close} aria-label={t("nlClose")}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
             <path d="M18 6 6 18 M6 6l12 12" />
           </svg>
@@ -126,22 +125,22 @@ export default function NewsletterModal() {
           <span className="nl-modal-mark">
             <LogoMark size={64} animate />
           </span>
-          <div className="nl-modal-art-line">La beauté en Tunisie, dans votre boîte mail.</div>
+          <div className="nl-modal-art-line">{t("nlArtLine")}</div>
         </div>
 
         <div className="nl-modal-body">
-          <div className="nl-modal-kicker">Newsletter Rezervy</div>
+          <div className="nl-modal-kicker">{t("nlKicker")}</div>
           <h2 id="nl-modal-title" className="nl-modal-title">
-            {done ? "Bienvenue parmi nous !" : "Restez au courant"}
+            {done ? t("nlWelcome") : t("nlStay")}
           </h2>
           {done ? (
             <p id="nl-modal-desc" className="nl-modal-text">
-              Votre inscription est enregistrée. À très vite dans votre boîte mail.
+              {t("nlDoneText")}
             </p>
           ) : (
             <>
               <p id="nl-modal-desc" className="nl-modal-text">
-                Recevez de temps en temps le meilleur de Rezervy :
+                {t("nlIntro")}
               </p>
               <ul className="nl-modal-perks">
                 {PERKS.map((p) => (
@@ -149,7 +148,7 @@ export default function NewsletterModal() {
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M20 6 9 17l-5-5" />
                     </svg>
-                    {p}
+                    {t(p)}
                   </li>
                 ))}
               </ul>
@@ -158,7 +157,7 @@ export default function NewsletterModal() {
 
           {done ? (
             <button type="button" className="nl-btn" style={{ marginTop: 18 }} onClick={close}>
-              Continuer la visite
+              {t("nlContinue")}
             </button>
           ) : (
             <>
@@ -166,14 +165,14 @@ export default function NewsletterModal() {
                 <NewsletterForm source="home_modal" autoFocus={finePointer()} onDone={() => setDone(true)} />
               </div>
               <p className="nl-fine">
-                Pas de spam, désinscription en un clic. Voir notre{" "}
+                {t("nlFineBefore")}{" "}
                 <Link href="/confidentialite" prefetch={false}>
-                  politique de confidentialité
+                  {t("nlPolicy")}
                 </Link>
-                .
+                {t("nlFineAfter")}
               </p>
               <button type="button" className="nl-modal-later" onClick={close}>
-                Non merci
+                {t("nlNoThanks")}
               </button>
             </>
           )}

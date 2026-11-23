@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { useT } from "@/components/LocaleProvider"
+import salonMsgs from "@/messages/salon"
 
 /**
  * Where the salon is, on an OpenStreetMap tile layer.
@@ -10,6 +12,8 @@ import { useEffect, useRef, useState } from "react"
  * shouldn't cost anything to visitors who never reach it.
  */
 export default function SalonMap({ lat, lng, name, address, zoom = 15 }) {
+  const t = useT(salonMsgs)
+  const osmTitle = t("osmTitle")
   const holder = useRef(null)
   const map = useRef(null)
   const [visible, setVisible] = useState(false)
@@ -51,7 +55,7 @@ export default function SalonMap({ lat, lng, name, address, zoom = 15 }) {
         // One host: OpenStreetMap asks clients not to use the old a/b/c subdomains.
         L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
-          attribution: '© <a href="https://www.openstreetmap.org/copyright" title="OpenStreetMap — droits d’auteur">OpenStreetMap</a>',
+          attribution: `© <a href="https://www.openstreetmap.org/copyright" title="${osmTitle}">OpenStreetMap</a>`,
         }).addTo(m)
 
         // A plain div marker — Leaflet's default icon needs bundled image
@@ -77,7 +81,7 @@ export default function SalonMap({ lat, lng, name, address, zoom = 15 }) {
         map.current = null
       }
     }
-  }, [visible, lat, lng, zoom, name])
+  }, [visible, lat, lng, zoom, name, osmTitle])
 
   if (lat == null || lng == null) return null
 
@@ -88,7 +92,7 @@ export default function SalonMap({ lat, lng, name, address, zoom = 15 }) {
     <div>
       <div
         ref={holder}
-        aria-label={`Carte — ${name}`}
+        aria-label={t("mapOf", { name })}
         style={{
           height: 220,
           borderRadius: 14,
@@ -104,7 +108,7 @@ export default function SalonMap({ lat, lng, name, address, zoom = 15 }) {
         <div style={{ fontSize: 12.5, color: "var(--muted-2)", flex: 1, minWidth: 0 }}>{address}</div>
         <a
           href={directions}
-          title={`Itinéraire vers ${name} (Google Maps, nouvel onglet)`}
+          title={t("directionsTitle", { name })}
           target="_blank"
           rel="noopener noreferrer"
           style={{
@@ -117,11 +121,11 @@ export default function SalonMap({ lat, lng, name, address, zoom = 15 }) {
             whiteSpace: "nowrap",
           }}
         >
-          Itinéraire
+          {t("directions")}
         </a>
       </div>
       {failed && (
-        <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 6 }}>La carte n’a pas pu être chargée.</div>
+        <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 6 }}>{t("mapFailed")}</div>
       )}
     </div>
   )

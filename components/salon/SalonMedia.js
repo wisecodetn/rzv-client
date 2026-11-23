@@ -3,6 +3,8 @@
 import { useRef, useState } from "react"
 import Image from "@/components/Image"
 import MediaLightbox from "./MediaLightbox"
+import { useT } from "@/components/LocaleProvider"
+import salonMsgs from "@/messages/salon"
 
 /**
  * The salon's photos, edge to edge.
@@ -18,6 +20,7 @@ import MediaLightbox from "./MediaLightbox"
  * Every shot opens the full-size viewer.
  */
 export default function SalonMedia({ name, cover, gallery = [] }) {
+  const t = useT(salonMsgs)
   const [openAt, setOpenAt] = useState(null)
   const [index, setIndex] = useState(0)
   const strip = useRef(null)
@@ -31,7 +34,8 @@ export default function SalonMedia({ name, cover, gallery = [] }) {
     const el = strip.current
     if (!el || !el.firstElementChild) return
     const w = el.firstElementChild.getBoundingClientRect().width + 10
-    setIndex(Math.min(shots.length - 1, Math.round(el.scrollLeft / w)))
+    // Right-to-left strips scroll to negative offsets.
+    setIndex(Math.min(shots.length - 1, Math.round(Math.abs(el.scrollLeft) / w)))
   }
 
   return (
@@ -47,22 +51,22 @@ export default function SalonMedia({ name, cover, gallery = [] }) {
           height: 340,
         }}
       >
-        <Shot src={lead} alt={`${name} — photo principale`} eager radius={18} sizes="(max-width: 780px) 90vw, 60vw" onOpen={() => setOpenAt(0)} />
+        <Shot src={lead} alt={t("mainPhoto", { name })} eager radius={18} sizes="(max-width: 780px) 90vw, 60vw" enlarge={t("enlarge", { alt: t("mainPhoto", { name }) })} onOpen={() => setOpenAt(0)} />
         {rest.length > 0 && (
           <div className="salon-media-side" style={{ display: "grid", gridTemplateColumns: rest.length > 1 ? "1fr 1fr" : "1fr", gridAutoRows: "1fr", gap: 10, minWidth: 0 }}>
             {rest.map((src, i) => (
               // Beyond the fourth, a photo has no tile on desktop — only the strip shows it.
               <div key={src} className={`salon-media-tile ${i >= 4 ? "is-extra" : ""}`} style={{ position: "relative", minWidth: 0, height: "100%" }}>
-                <Shot src={src} alt={`${name} — photo ${i + 2}`} radius={14} sizes="(max-width: 780px) 90vw, 20vw" onOpen={() => setOpenAt(i + 1)} />
+                <Shot src={src} alt={t("photoN", { name, i: i + 2 })} enlarge={t("enlarge", { alt: t("photoN", { name, i: i + 2 }) })} radius={14} sizes="(max-width: 780px) 90vw, 20vw" onOpen={() => setOpenAt(i + 1)} />
                 {i === 3 && shots.length > 5 && (
                   <span
                     className="salon-media-more"
                     role="button"
                     tabIndex={0}
-                    aria-label={`Voir les ${shots.length} photos`}
+                    aria-label={t("seeAllPhotos", { n: shots.length })}
                     onClick={(e) => { e.stopPropagation(); setOpenAt(4) }}
                     onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); setOpenAt(4) } }}
-                    style={{ position: "absolute", bottom: 8, right: 8, background: "rgba(0,0,0,0.5)", color: "#FFFFFF", fontSize: 11, fontWeight: 800, borderRadius: 999, padding: "4px 10px", cursor: "pointer" }}
+                    style={{ position: "absolute", bottom: 8, insetInlineEnd: 8, background: "rgba(0,0,0,0.5)", color: "#FFFFFF", fontSize: 11, fontWeight: 800, borderRadius: 999, padding: "4px 10px", cursor: "pointer" }}
                   >
                     +{shots.length - 5}
                   </span>
@@ -85,14 +89,14 @@ export default function SalonMedia({ name, cover, gallery = [] }) {
   )
 }
 
-function Shot({ src, alt, radius, eager, sizes, onOpen }) {
+function Shot({ src, alt, enlarge, radius, eager, sizes, onOpen }) {
   return (
     <div
       onClick={onOpen}
       role={onOpen ? "button" : undefined}
       tabIndex={onOpen ? 0 : undefined}
       onKeyDown={onOpen ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen() } } : undefined}
-      aria-label={onOpen ? `${alt} — agrandir` : undefined}
+      aria-label={onOpen ? enlarge : undefined}
       className="salon-shot"
       style={{ position: "relative", height: "100%", borderRadius: radius, overflow: "hidden", background: "var(--line-2)", minWidth: 0, cursor: onOpen ? "zoom-in" : undefined }}
     >

@@ -1,5 +1,6 @@
 "use client"
-import { usePathname, useRouter } from "next/navigation"
+import { usePath, useRouter, useLocalePath, useT } from "./LocaleProvider"
+import cards from "@/messages/cards"
 import { useFavorites } from "./FavoritesProvider"
 import { useAuth } from "./AuthProvider"
 
@@ -18,26 +19,28 @@ export default function FavButton({ slug, name, variant = "icon", size = 40 }) {
   const { isFav, toggleFav } = useFavorites()
   const { user } = useAuth()
   const router = useRouter()
-  const pathname = usePathname()
+  const path = usePath()
+  const lp = useLocalePath()
+  const t = useT(cards)
   const on = isFav(slug)
 
   const handle = (e) => {
     e.preventDefault()
     e.stopPropagation()
-    if (!user) { router.push(`/connexion?next=${encodeURIComponent(pathname || "/")}`); return }
+    if (!user) { router.push(`/connexion?next=${encodeURIComponent(lp(path || "/"))}`); return }
     toggleFav(slug)
   }
 
   if (variant === "button") {
     return (
       <button onClick={handle} aria-pressed={on} className="lift" style={{ display: "inline-flex", alignItems: "center", gap: 8, background: on ? "var(--red-soft)" : "var(--card)", border: `1px solid ${on ? "var(--red-soft)" : "var(--line-2)"}`, color: on ? "var(--red)" : "var(--ink)", borderRadius: 12, padding: "13px 20px", fontWeight: 800, fontSize: 14, cursor: "pointer", whiteSpace: "nowrap", flex: "none" }}>
-        <Heart filled={on} />{on ? "Dans vos favoris" : "Ajouter aux favoris"}
+        <Heart filled={on} />{on ? t("favIn") : t("favAdd")}
       </button>
     )
   }
 
   return (
-    <button onClick={handle} aria-pressed={on} aria-label={on ? `Retirer ${name ? `${name} ` : ""}des favoris` : `Ajouter ${name ? `${name} ` : ""}aux favoris`} title={on ? "Retirer des favoris" : "Ajouter aux favoris"} className="lift" style={{ position: "absolute", top: 10, right: 10, width: size, height: size, borderRadius: "50%", background: "rgba(255,255,255,0.95)", border: "none", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 10px rgba(0,0,0,0.28)", zIndex: 3 }}>
+    <button onClick={handle} aria-pressed={on} aria-label={on ? (name ? t("favRemoveNamed", { name }) : t("favRemove")) : name ? t("favAddNamed", { name }) : t("favAdd")} title={on ? t("favRemove") : t("favAdd")} className="lift" style={{ position: "absolute", top: 10, insetInlineEnd: 10, width: size, height: size, borderRadius: "50%", background: "rgba(255,255,255,0.95)", border: "none", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 10px rgba(0,0,0,0.28)", zIndex: 3 }}>
       <Heart filled={on} />
     </button>
   )

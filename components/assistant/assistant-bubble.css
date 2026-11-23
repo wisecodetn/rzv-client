@@ -5,7 +5,7 @@
    (z 70 < 80+) and lifts above the booking bar on phones. */
 .rzv-assist {
   position: fixed;
-  right: 22px;
+  inset-inline-end: 22px;
   bottom: calc(22px + env(safe-area-inset-bottom));
   z-index: 70;
   display: flex;
@@ -25,7 +25,7 @@
 }
 @media (max-width: 560px) {
   .rzv-assist {
-    right: 14px;
+    inset-inline-end: 14px;
     bottom: calc(14px + env(safe-area-inset-bottom));
   }
 }
@@ -96,7 +96,7 @@
 .rzv-assist-sparks {
   position: absolute;
   top: -12px;
-  right: -12px;
+  inset-inline-end: -12px;
   fill: none;
   stroke: var(--ink);
   stroke-width: 2.4;
@@ -149,7 +149,8 @@
   background: var(--card);
   color: var(--ink);
   border: 1px solid var(--line-2);
-  border-radius: 16px 16px 4px 16px;
+  border-radius: 16px;
+  border-end-end-radius: 4px;
   box-shadow: 0 10px 28px var(--shadow-strong);
   animation: rzv-pop 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both;
 }
@@ -160,8 +161,9 @@
   font: inherit;
   font-size: 13px;
   font-weight: 700;
-  text-align: left;
-  padding: 11px 6px 11px 14px;
+  text-align: start;
+  padding: 11px 0;
+  padding-inline: 14px 6px;
   cursor: pointer;
 }
 .rzv-assist-teaser-x {
@@ -170,7 +172,8 @@
   color: var(--muted);
   font-size: 18px;
   line-height: 1;
-  padding: 8px 12px 8px 4px;
+  padding: 8px 0;
+  padding-inline: 4px 12px;
   cursor: pointer;
 }
 
@@ -195,7 +198,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 14px 14px 16px;
+  padding: 14px;
+  padding-inline-start: 16px;
   background: var(--inverse-bg);
   color: #ffffff;
 }
@@ -281,7 +285,8 @@
   max-width: 90%;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 4px 16px 16px 16px;
+  border-radius: 16px;
+  border-start-start-radius: 4px;
   padding: 10px 13px;
   font-size: 13px;
   line-height: 1.55;
@@ -332,7 +337,7 @@
   transform: translateX(2px);
 }
 .rzv-assist-arrow {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--muted);
 }
 .rzv-assist-foot {
@@ -387,7 +392,7 @@
   display: inline-block;
   width: 6px;
   height: 6px;
-  margin-right: 5px;
+  margin-inline-end: 5px;
   border-radius: 50%;
   background: var(--green);
   vertical-align: 1px;
@@ -396,7 +401,8 @@
   align-self: flex-end;
   background: var(--accent-soft);
   border-color: var(--accent-line);
-  border-radius: 16px 4px 16px 16px;
+  border-radius: 16px;
+  border-start-end-radius: 4px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -417,7 +423,7 @@
 }
 .rzv-assist-md ul {
   margin: 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
 }
 .rzv-assist-md li + li {
   margin-top: 3px;
@@ -429,7 +435,7 @@
   text-underline-offset: 2px;
 }
 .rzv-assist-typing-label {
-  margin-left: 6px;
+  margin-inline-start: 6px;
   font-size: 12px;
   color: var(--muted);
 }
@@ -549,7 +555,7 @@
   border-color: var(--accent-line);
 }
 .rzv-assist-rate-thanks {
-  margin-left: 4px;
+  margin-inline-start: 4px;
   font-size: 11px;
   color: var(--muted);
 }
@@ -575,4 +581,14 @@
   .rzv-assist-sparks {
     display: none;
   }
+}
+
+/* Right-to-left pages (Arabic): the bubble sits in the bottom-left corner,
+   so the panel grows from that corner and hover nudges point the other way. */
+[dir="rtl"] .rzv-assist-panel {
+  transform-origin: bottom left;
+}
+[dir="rtl"] .rzv-assist-link:hover,
+[dir="rtl"] .rzv-assist-card:hover {
+  transform: translateX(-2px);
 }

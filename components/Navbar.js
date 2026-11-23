@@ -1,6 +1,8 @@
 "use client"
 import Link from "@/components/Link"
-import { usePathname } from "next/navigation"
+import { usePath, useT } from "./LocaleProvider"
+import LanguageSwitcher from "./LanguageSwitcher"
+import common from "@/messages/common"
 import { useEffect, useRef, useState } from "react"
 import { useAuth } from "./AuthProvider"
 import { useCatalog } from "./CatalogProvider"
@@ -17,15 +19,16 @@ const ACCT_ICON = {
   fid: "M12 2l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 20.2 6.8 18.1l1-5.8L3.5 8.2l5.9-.9z",
 }
 const ACCT_SECTIONS = [
-  { href: "/compte", l: "Tableau de bord", icon: "dash" },
-  { href: "/compte/profil", l: "Mon profil", icon: "profil" },
-  { href: "/compte/rendez-vous", l: "Mes rendez-vous", icon: "rdv" },
-  { href: "/compte/favoris", l: "Mes favoris", icon: "favoris" },
-  { href: "/compte/abonnements", l: "Carnets & fidélité", icon: "fid" },
+  { href: "/compte", l: "acctDash", icon: "dash" },
+  { href: "/compte/profil", l: "acctProfile", icon: "profil" },
+  { href: "/compte/rendez-vous", l: "acctBookings", icon: "rdv" },
+  { href: "/compte/favoris", l: "acctFavorites", icon: "favoris" },
+  { href: "/compte/abonnements", l: "acctLoyalty", icon: "fid" },
 ]
 
 export default function Navbar() {
-  const path = usePathname() || "/"
+  const path = usePath()
+  const t = useT(common)
   const { user, logout } = useAuth()
   const { categories, categoryChildren } = useCatalog()
   const PRIMARY = categories.slice(0, 4)
@@ -57,21 +60,21 @@ export default function Navbar() {
     <header ref={ref} style={{ background: "var(--header-bg)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", borderBottom: "1px solid var(--line)", position: "sticky", top: 0, zIndex: 60 }}>
       <div className="wrap" style={{ padding: "13px 24px", display: "flex", alignItems: "center", gap: 18 }}>
         {/* Mobile menu — icon only, to the left of the logo */}
-        <button className="nav-menu-btn" onClick={() => { setAcctOpen(false); setMenu((m) => !m) }} aria-label="Catégories" aria-expanded={menu} aria-controls="nav-mega" style={{ alignItems: "center", justifyContent: "center", background: menu ? "rgba(0,0,0,0.1)" : "transparent", border: "1px solid var(--line-2)", borderRadius: 10, width: 38, height: 38, color: menu ? "var(--gold-dark)" : "var(--ink)", flex: "none", padding: 0 }}>
+        <button className="nav-menu-btn" onClick={() => { setAcctOpen(false); setMenu((m) => !m) }} aria-label={t("categories")} aria-expanded={menu} aria-controls="nav-mega" style={{ alignItems: "center", justifyContent: "center", background: menu ? "rgba(0,0,0,0.1)" : "transparent", border: "1px solid var(--line-2)", borderRadius: 10, width: 38, height: 38, color: menu ? "var(--gold-dark)" : "var(--ink)", flex: "none", padding: 0 }}>
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 6h16 M4 12h16 M4 18h16" /></svg>
         </button>
 
-        <Link href="/" title="Rezervy — Accueil" aria-label="Rezervy — Accueil" className="nav-logo" style={{ color: "var(--ink)", flex: "none", display: "inline-flex" }}>
+        <Link href="/" title={t("homeLabel")} aria-label={t("homeLabel")} className="nav-logo" style={{ color: "var(--ink)", flex: "none", display: "inline-flex" }}>
           <Logo size={26} wordSize={23} animate />
         </Link>
 
         {/* Desktop category nav */}
-        <nav aria-label="Catégories" className="nav-cats" style={{ display: "flex", alignItems: "center", gap: 20, marginLeft: 8 }}>
+        <nav aria-label={t("categories")} className="nav-cats" style={{ display: "flex", alignItems: "center", gap: 20, marginInlineStart: 8 }}>
           {PRIMARY.map((c) => (
-            <Link key={c.slug} href={`/${c.slug}`} title={`${c.name} en Tunisie`} aria-current={path === `/${c.slug}` ? "page" : undefined} className="nav-underline" style={catLink(active(c.slug))}>{c.name}</Link>
+            <Link key={c.slug} href={`/${c.slug}`} title={t("catInTunisia", { name: c.name })} aria-current={path === `/${c.slug}` ? "page" : undefined} className="nav-underline" style={catLink(active(c.slug))}>{c.name}</Link>
           ))}
           <button type="button" aria-expanded={menu} aria-controls="nav-mega" onClick={() => { setAcctOpen(false); setMenu((m) => !m) }} style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "transparent", border: "none", fontSize: 13.5, fontWeight: 700, color: menu ? "var(--gold-dark)" : "var(--muted)" }}>
-            Voir plus <span aria-hidden="true" style={{ fontSize: 10, transform: menu ? "rotate(180deg)" : "none", transition: "transform .15s" }}>▾</span>
+            {t("seeMore")} <span aria-hidden="true" style={{ fontSize: 10, transform: menu ? "rotate(180deg)" : "none", transition: "transform .15s" }}>▾</span>
           </button>
         </nav>
 
@@ -80,26 +83,27 @@ export default function Navbar() {
         {/* Pro */}
         <Link href="/devenir-partenaire" className="pill" style={{ display: "inline-flex", alignItems: "center", gap: 7, border: "1px solid var(--line-2)", borderRadius: 999, padding: "8px 14px", fontSize: 12.5, fontWeight: 700, color: "var(--ink)", flex: "none" }}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--gold-dark)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16v13H4z M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M4 13h16" /></svg>
-          <span className="nav-pro-label">Je suis professionnel</span>
+          <span className="nav-pro-label">{t("pro")}</span>
         </Link>
 
+        <LanguageSwitcher />
         <ThemeToggle />
 
         {/* User / login */}
         <div style={{ position: "relative", flex: "none" }}>
           {user ? (
-            <button type="button" onClick={() => { setMenu(false); setAcctOpen((u) => !u) }} aria-label="Mon compte" aria-expanded={acctOpen} aria-haspopup="true" style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--gold)", color: "var(--on-gold)", border: "none", fontSize: 12.5, fontWeight: 800 }}>{user.initials}</button>
+            <button type="button" onClick={() => { setMenu(false); setAcctOpen((u) => !u) }} aria-label={t("myAccount")} aria-expanded={acctOpen} aria-haspopup="true" style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--gold)", color: "var(--on-gold)", border: "none", fontSize: 12.5, fontWeight: 800 }}>{user.initials}</button>
           ) : (
             <Link href="/connexion" className="btn-gold" style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "var(--gold)", color: "var(--on-gold)", border: "none", borderRadius: 999, padding: "9px 18px", fontSize: 12.5, fontWeight: 800 }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: "none" }} className="login-icon-mobile">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
               </svg>
-              <span className="login-text">Se connecter</span>
+              <span className="login-text">{t("login")}</span>
             </Link>
           )}
           {user && acctOpen && (
-            <div style={{ position: "absolute", right: 0, top: "calc(100% + 10px)", width: 220, background: "var(--card)", border: "1px solid var(--line-2)", borderRadius: 14, boxShadow: "0 16px 40px var(--shadow-strong)", overflow: "hidden", zIndex: 70 }}>
+            <div style={{ position: "absolute", insetInlineEnd: 0, top: "calc(100% + 10px)", width: 220, background: "var(--card)", border: "1px solid var(--line-2)", borderRadius: 14, boxShadow: "0 16px 40px var(--shadow-strong)", overflow: "hidden", zIndex: 70 }}>
               <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--line)" }}>
                 <div style={{ fontWeight: 800, fontSize: 13 }}>{user.name}</div>
                 <div style={{ fontSize: 11.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis" }}>{user.email || user.phone}</div>
@@ -109,11 +113,11 @@ export default function Navbar() {
                 return (
                   <Link key={s.href} href={s.href} aria-current={on ? "page" : undefined} className="row-hover" style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", fontSize: 13, color: on ? "var(--gold-dark)" : "var(--ink)", fontWeight: on ? 800 : 600, background: on ? "rgba(0,0,0,0.08)" : "transparent" }}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none", opacity: on ? 1 : 0.65 }}><path d={ACCT_ICON[s.icon]} /></svg>
-                    {s.l}
+                    {t(s.l)}
                   </Link>
                 )
               })}
-              <button onClick={() => { logout(); setAcctOpen(false) }} className="row-hover" style={{ display: "block", width: "100%", textAlign: "left", padding: "10px 14px", fontSize: 13, color: "var(--red)", fontWeight: 600, background: "transparent", border: "none", borderTop: "1px solid var(--line)" }}>Se déconnecter</button>
+              <button onClick={() => { logout(); setAcctOpen(false) }} className="row-hover" style={{ display: "block", width: "100%", textAlign: "start", padding: "10px 14px", fontSize: 13, color: "var(--red)", fontWeight: 600, background: "transparent", border: "none", borderTop: "1px solid var(--line)" }}>{t("logout")}</button>
             </div>
           )}
         </div>
@@ -145,9 +149,9 @@ export default function Navbar() {
                 ))}
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 22, paddingTop: 18, borderTop: "1px solid var(--line)", flexWrap: "wrap" }}>
-                <span style={{ fontSize: 12.5, color: "var(--muted)" }}>De nouveaux salons rejoignent Rezervy chaque mois.</span>
+                <span style={{ fontSize: 12.5, color: "var(--muted)" }}>{t("megaNote")}</span>
                 <div style={{ flex: 1 }} />
-                <Link href="/salons" className="btn-gold" style={{ background: "var(--gold)", color: "var(--on-gold)", borderRadius: 10, padding: "9px 16px", fontSize: 12.5, fontWeight: 800 }}>Explorer tous les salons</Link>
+                <Link href="/salons" className="btn-gold" style={{ background: "var(--gold)", color: "var(--on-gold)", borderRadius: 10, padding: "9px 16px", fontSize: 12.5, fontWeight: 800 }}>{t("exploreAll")}</Link>
               </div>
             </div>
           </div>

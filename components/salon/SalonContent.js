@@ -1,5 +1,7 @@
 import { demoteHeadings, sanitizeRichHtml, titleLinks } from "@/lib/rich-html"
 import Expandable from "./Expandable"
+import { serverT } from "@/lib/i18n-server"
+import salonMsgs from "@/messages/salon"
 
 /**
  * The salon's "contenu détaillé", last on the page.
@@ -13,16 +15,17 @@ import Expandable from "./Expandable"
  * is here to earn. The HTML is also sanitised: it is salon-authored and lands in
  * `dangerouslySetInnerHTML`.
  */
-export default function SalonContent({ html, name }) {
+export default async function SalonContent({ html, name }) {
   const safe = titleLinks(sanitizeRichHtml(demoteHeadings(html)))
   if (!safe) return null
+  const t = await serverT(salonMsgs)
 
   return (
     <section
-      aria-label={`À propos de ${name}`}
+      aria-label={t("aboutOf", { name })}
       style={{ marginTop: 28, background: "var(--card)", border: "1px solid var(--line)", borderRadius: 18, padding: "22px 24px" }}
     >
-      <h2 style={{ fontSize: 17, fontWeight: 800, margin: "0 0 12px" }}>À propos de {name}</h2>
+      <h2 style={{ fontSize: 17, fontWeight: 800, margin: "0 0 12px" }}>{t("aboutOf", { name })}</h2>
       <Expandable>
         <div className="rich" dangerouslySetInnerHTML={{ __html: safe }} />
       </Expandable>

@@ -1,7 +1,9 @@
 "use client"
 import { useState } from "react"
 import Link from "@/components/Link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
+import { useRouter, useT, useLocale } from "../LocaleProvider"
+import auth from "@/messages/auth"
 import { useAuth } from "../AuthProvider"
 import { AuthLayout, Field, PasswordField, SubmitBtn, ErrorMsg, SuccessMsg, linkStyle } from "./AuthUI"
 import { errorText } from "@/lib/errors"
@@ -11,6 +13,8 @@ import { errorText } from "@/lib/errors"
    log the user in with the new password and land on /compte. */
 export default function ResetForm() {
   const router = useRouter()
+  const t = useT(auth)
+  const locale = useLocale()
   const sp = useSearchParams()
   const { user, forgotPassword, resetPassword, login } = useAuth()
   const [email, setEmail] = useState(sp.get("email") || user?.email || "")
@@ -27,13 +31,13 @@ export default function ResetForm() {
   const sendCode = async () => {
     setErr(""); setInfo("")
     const em = (email || "").trim().toLowerCase()
-    if (!/^\S+@\S+\.\S+$/.test(em)) { setErr("Adresse e-mail invalide."); return }
+    if (!/^\S+@\S+\.\S+$/.test(em)) { setErr(t("badEmail")); return }
     setSending(true)
     try {
       await forgotPassword(em)
-      setInfo(`Code envoyé à ${em} — valable 10 minutes.`)
+      setInfo(t("codeSent", { email: em }))
     } catch (ex) {
-      setErr(errorText(ex, "Une erreur est survenue."))
+      setErr(errorText(ex, t("genericShort"), locale))
     } finally {
       setSending(false)
     }
@@ -43,10 +47,10 @@ export default function ResetForm() {
     e.preventDefault()
     setErr(""); setInfo("")
     const em = (email || "").trim().toLowerCase()
-    if (!/^\S+@\S+\.\S+$/.test(em)) { setErr("Adresse e-mail invalide."); return }
-    if (!/^\d{6}$/.test(code.trim())) { setErr("Entrez le code à 6 chiffres reçu par e-mail."); return }
-    if (pw.length < 6) { setErr("Le mot de passe doit contenir au moins 6 caractères."); return }
-    if (pw !== pw2) { setErr("Les mots de passe ne correspondent pas."); return }
+    if (!/^\S+@\S+\.\S+$/.test(em)) { setErr(t("badEmail")); return }
+    if (!/^\d{6}$/.test(code.trim())) { setErr(t("badCode")); return }
+    if (pw.length < 6) { setErr(t("pwTooShort")); return }
+    if (pw !== pw2) { setErr(t("pwMismatch")); return }
     setLoading(true)
     try {
       await resetPassword({ email: em, code: code.trim(), password: pw })
@@ -54,7 +58,7 @@ export default function ResetForm() {
       setDone(true)
       setTimeout(() => router.push("/compte"), 1400)
     } catch (ex) {
-      setErr(errorText(ex, "Code invalide ou expiré."))
+      setErr(errorText(ex, t("codeInvalid"), locale))
     } finally {
       setLoading(false)
     }
@@ -62,28 +66,28 @@ export default function ResetForm() {
 
   return (
     <AuthLayout
-      title={user ? "Changer le mot de passe" : "Nouveau mot de passe"}
-      subtitle={done ? "" : "Saisissez le code reçu par e-mail, puis choisissez un nouveau mot de passe."}
-      footer={done ? null : <Link href={back} style={linkStyle}>{user ? "‹ Retour à mon compte" : "‹ Retour à la connexion"}</Link>}
+      title={user ? t("changeTitle") : t("resetTitle")}
+      subtitle={done ? "" : t("resetSub")}
+      footer={done ? null : <Link href={back} title={user ? t("backToAccount") : t("backToLogin")} style={linkStyle}><span className="flip-rtl" aria-hidden="true">‹</span> {user ? t("backToAccount") : t("backToLogin")}</Link>}
     >
       {done ? (
-        <SuccessMsg>Mot de passe mis à jour. Redirection…</SuccessMsg>
+        <SuccessMsg>{t("resetDone")}</SuccessMsg>
       ) : (
         <form onSubmit={submit}>
           <ErrorMsg>{err}</ErrorMsg>
           {info && <SuccessMsg>{info}</SuccessMsg>}
-          <Field label="E-mail" type="email" value={email} onChange={setEmail} placeholder="vous@exemple.tn" autoComplete="email" required disabled={!!user} />
+          <Field label={t("email")} type="email" value={email} onChange={setEmail} placeholder={t("emailPh")} autoComplete="email" required disabled={!!user} />
           <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
             <div style={{ flex: 1 }}>
-              <Field label="Code de vérification" value={code} onChange={setCode} placeholder="6 chiffres" autoComplete="one-time-code" required />
+              <Field label={t("code")} value={code} onChange={setCode} placeholder={t("codePh")} autoComplete="one-time-code" required />
             </div>
             <button type="button" onClick={sendCode} disabled={sending} style={{ flex: "none", marginBottom: 14, background: "transparent", border: "1px solid var(--accent-line)", color: "var(--gold-dark)", borderRadius: 10, padding: "11px 14px", fontWeight: 800, fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" }}>
-              {sending ? "Envoi…" : "Recevoir un code"}
+              {sending ? t("sending") : t("getCode")}
             </button>
           </div>
-          <PasswordField label="Nouveau mot de passe" value={pw} onChange={setPw} placeholder="Au moins 6 caractères" autoComplete="new-password" required />
-          <PasswordField label="Confirmer le mot de passe" value={pw2} onChange={setPw2} placeholder="••••••••" autoComplete="new-password" required />
-          <SubmitBtn loading={loading}>Réinitialiser</SubmitBtn>
+          <PasswordField label={t("newPassword")} value={pw} onChange={setPw} placeholder={t("pwMinPh")} autoComplete="new-password" required />
+          <PasswordField label={t("confirmPassword")} value={pw2} onChange={setPw2} placeholder="••••••••" autoComplete="new-password" required />
+          <SubmitBtn loading={loading}>{t("resetSubmit")}</SubmitBtn>
         </form>
       )}
     </AuthLayout>

@@ -1,7 +1,11 @@
 import Link from "@/components/Link"
 import SalonCard from "@/components/SalonCard"
 import SearchForm from "./SearchForm"
+import TrackSearch from "@/components/TrackSearch"
 import { getCategories, getCategory, getCity, searchSalons } from "@/lib/data"
+import { getT } from "@/lib/i18n"
+import { getLocale } from "@/lib/i18n-server"
+import listing from "@/messages/listing"
 
 export function parseSearch(sp) {
   return {
@@ -32,6 +36,7 @@ function buildQs(p) {
 }
 
 export default async function RechercheResults({ params, page }) {
+  const t = getT(listing, await getLocale())
   const [res, catNode, cityObj, categories] = await Promise.all([
     searchSalons({ ...params, page }),
     params.category ? getCategory(params.category) : null,
@@ -51,7 +56,7 @@ export default async function RechercheResults({ params, page }) {
 
   const catName = catNode?.name || null
   const cityName = cityObj?.name || null
-  const bits = [params.q && `« ${params.q} »`, catName, cityName && `à ${cityName}`, params.rate && `${params.rate}★ et +`, params.dispo === "today" && "dispo aujourd'hui"].filter(Boolean)
+  const bits = [params.q && t("quoted", { q: params.q }), catName, cityName && t("inCity", { city: cityName }), params.rate && t("ratePlus", { r: params.rate }), params.dispo === "today" && t("availToday")].filter(Boolean)
   const label = bits.join(" · ")
 
   const nums = []
@@ -62,19 +67,20 @@ export default async function RechercheResults({ params, page }) {
 
   return (
     <div className="wrap" style={{ padding: "28px 24px 60px" }}>
-      <nav aria-label="Fil d’Ariane" style={{ fontSize: 12, color: "var(--muted)", display: "flex", gap: 6, alignItems: "center" }}>
-        <Link href="/" style={{ color: "var(--gold-dark)", fontWeight: 700 }}>Accueil</Link>
+      {page === 1 && <TrackSearch q={params.q} category={params.category} city={params.city} results={res.total} />}
+      <nav aria-label={t("breadcrumb")} style={{ fontSize: 12, color: "var(--muted)", display: "flex", gap: 6, alignItems: "center" }}>
+        <Link href="/" style={{ color: "var(--gold-dark)", fontWeight: 700 }}>{t("home")}</Link>
         <span>/</span>
-        <span style={{ fontWeight: 700, color: "var(--ink)" }}>Salons</span>
+        <span style={{ fontWeight: 700, color: "var(--ink)" }}>{t("salonsCrumb")}</span>
       </nav>
       <h1 className="serif" style={{ fontSize: 30, marginTop: 12, marginBottom: 0, fontWeight: 400 }}>
-        {label ? "Résultats de recherche" : "Tous les salons"}
+        {label ? t("searchResults") : t("allSalons")}
       </h1>
 
       <SearchForm initial={params} />
 
       <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 18 }}>
-        {res.total} salon{res.total > 1 ? "s" : ""}{label ? <> · {label}</> : ""}{res.totalPages > 1 ? ` · page ${res.page}/${res.totalPages}` : ""}
+        {t("salons", { n: res.total })}{label ? <> · {label}</> : ""}{res.totalPages > 1 ? ` · ${t("pageOf", { page: res.page, total: res.totalPages })}` : ""}
       </div>
 
       {res.items.length > 0 ? (
@@ -84,17 +90,17 @@ export default async function RechercheResults({ params, page }) {
           </div>
 
           {res.totalPages > 1 && (
-            <nav aria-label="Pagination" style={{ display: "flex", gap: 6, alignItems: "center", justifyContent: "center", flexWrap: "wrap", marginTop: 30 }}>
-              {res.page <= 1 ? <span style={pdis}>‹ Précédent</span> : <Link href={href(res.page - 1)} className="lift" style={pnav}>‹ Précédent</Link>}
+            <nav aria-label={t("pagination")} style={{ display: "flex", gap: 6, alignItems: "center", justifyContent: "center", flexWrap: "wrap", marginTop: 30 }}>
+              {res.page <= 1 ? <span style={pdis}><span className="flip-rtl">‹</span> {t("prev")}</span> : <Link href={href(res.page - 1)} className="lift" style={pnav}><span className="flip-rtl">‹</span> {t("prev")}</Link>}
               {nums.map((n) => n === res.page ? <span key={n} style={pactive}>{n}</span> : <Link key={n} href={href(n)} className="lift" style={pnav}>{n}</Link>)}
-              {res.page >= res.totalPages ? <span style={pdis}>Suivant ›</span> : <Link href={href(res.page + 1)} className="lift" style={pnav}>Suivant ›</Link>}
+              {res.page >= res.totalPages ? <span style={pdis}>{t("next")} <span className="flip-rtl">›</span></span> : <Link href={href(res.page + 1)} className="lift" style={pnav}>{t("next")} <span className="flip-rtl">›</span></Link>}
             </nav>
           )}
         </>
       ) : (
         <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 16, padding: "26px 22px", marginTop: 18, textAlign: "center" }}>
-          <div style={{ fontWeight: 800, fontSize: 15, color: "var(--muted)" }}>Aucun salon trouvé</div>
-          <div style={{ fontSize: 13, color: "var(--faint)", marginTop: 6 }}>Élargissez votre recherche ou explorez par catégorie :</div>
+          <div style={{ fontWeight: 800, fontSize: 15, color: "var(--muted)" }}>{t("noneFound")}</div>
+          <div style={{ fontSize: 13, color: "var(--faint)", marginTop: 6 }}>{t("widen")}</div>
           <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap", justifyContent: "center" }}>
             {categories.map((c) => (
               <Link key={c.slug} href={`/${c.slug}`} className="pill" style={{ fontSize: 12.5, fontWeight: 700, background: "var(--card)", border: "1px solid var(--line-2)", borderRadius: 999, padding: "7px 15px", color: "var(--ink)" }}>{c.name}</Link>

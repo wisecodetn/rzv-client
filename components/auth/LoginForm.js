@@ -1,17 +1,22 @@
 "use client"
 import { useState } from "react"
 import Link from "@/components/Link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
+import { useRouter, useT, useLocale } from "../LocaleProvider"
+import auth from "@/messages/auth"
 import { useAuth } from "../AuthProvider"
 import { AuthLayout, Field, PasswordField, SubmitBtn, Divider, GoogleButton, GoogleConsent, ErrorMsg, linkStyle, useGuestOnly } from "./AuthUI"
-import { safeNext } from "@/lib/safe-next"
+import { returnPath } from "@/lib/safe-next"
 import { errorText } from "@/lib/errors"
 
 export default function LoginForm() {
   const { login, googleAuth } = useAuth()
   const router = useRouter()
+  const t = useT(auth)
+  const locale = useLocale()
   const params = useSearchParams()
-  const next = safeNext(params.get("next"))
+  // Without its language prefix: the router puts this page's language back.
+  const next = returnPath(params.get("next"))
   const redirecting = useGuestOnly(next)
   const [email, setEmail] = useState("")
   const [pw, setPw] = useState("")
@@ -28,7 +33,7 @@ export default function LoginForm() {
     } catch (e) {
       // Correct credentials, e-mail not yet confirmed → the API re-sent a code.
       if (e.code === "auth/unverified") { router.push(`/verifier-email?email=${encodeURIComponent(email.trim().toLowerCase())}&next=${encodeURIComponent(next)}`); return }
-      setErr(errorText(e)); setLoading(false)
+      setErr(errorText(e, undefined, locale)); setLoading(false)
     }
   }
   const submit = (e) => { e.preventDefault(); run(() => login({ email, password: pw })) }
@@ -36,26 +41,26 @@ export default function LoginForm() {
 
   return (
     <AuthLayout
-      title="Content de vous revoir"
-      subtitle="Connectez-vous pour gérer vos rendez-vous et votre fidélité."
-      footer={<>Pas encore de compte ? <Link href={next !== "/compte" ? `/inscription?next=${encodeURIComponent(next)}` : "/inscription"} style={linkStyle}>Créer un compte</Link></>}
+      title={t("loginTitle")}
+      subtitle={t("loginSub")}
+      footer={<>{t("noAccount")}<Link href={next !== "/compte" ? `/inscription?next=${encodeURIComponent(next)}` : "/inscription"} style={linkStyle}>{t("createAccount")}</Link></>}
     >
       <GoogleButton onClick={() => run(googleAuth)} loading={loading} />
       <GoogleConsent />
-      <Divider>ou</Divider>
+      <Divider>{t("or")}</Divider>
       <form onSubmit={submit}>
         <ErrorMsg>{err}</ErrorMsg>
-        <Field label="E-mail" type="email" value={email} onChange={setEmail} placeholder="vous@exemple.tn" autoComplete="email" required />
+        <Field label={t("email")} type="email" value={email} onChange={setEmail} placeholder={t("emailPh")} autoComplete="email" required />
         <PasswordField
-          label="Mot de passe"
+          label={t("password")}
           value={pw}
           onChange={setPw}
           placeholder="••••••••"
           autoComplete="current-password"
           required
-          rightLabel={<Link href="/mot-de-passe-oublie" style={{ ...linkStyle, fontSize: 12 }}>Mot de passe oublié ?</Link>}
+          rightLabel={<Link href="/mot-de-passe-oublie" style={{ ...linkStyle, fontSize: 12 }}>{t("forgotLink")}</Link>}
         />
-        <SubmitBtn loading={loading}>Se connecter</SubmitBtn>
+        <SubmitBtn loading={loading}>{t("loginSubmit")}</SubmitBtn>
       </form>
     </AuthLayout>
   )
