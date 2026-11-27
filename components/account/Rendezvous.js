@@ -59,7 +59,7 @@ function WaitlistRequests() {
               </div>
               {w.offer && (
                 <div style={{ fontSize: 12.5, color: "var(--green)", fontWeight: 700, marginTop: 7, lineHeight: 1.6 }}>
-                  {t("offerBefore")}<span style={{ textTransform: "capitalize" }}>{dLong(locale, w.offer.startAt)}</span>{t("offerAt", { time: dTime(locale, w.offer.startAt) })}{t("offerHold", { time: dTime(locale, w.offer.holdUntil) })}
+                  {t("offerBefore")}<span className="cap-first">{dLong(locale, w.offer.startAt)}</span>{t("offerAt", { time: dTime(locale, w.offer.startAt) })}{t("offerHold", { time: dTime(locale, w.offer.holdUntil) })}
                   {w.salon?.phone ? (
                     <>{t("callBefore")}<a href={`tel:${w.salon.phone.replace(/\s/g, "")}`} title={t("callTitle", { name: w.salon.name || t("theSalon") })} dir="ltr" style={{ color: "var(--green)", textDecoration: "underline" }}>{w.salon.phone}</a>{t("callAfter")}</>
                   ) : (

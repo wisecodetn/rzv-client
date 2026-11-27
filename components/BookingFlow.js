@@ -642,7 +642,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
 
           <div style={row}><span style={k}>{t("rowService")}</span><span style={{ fontWeight: 800, flex: 1 }}>{svc.n}</span><span style={{ color: "var(--muted)", fontSize: 12.5 }}>{duration(locale, svc.d)}</span><span style={{ fontWeight: 800 }}>{priceText(svc.p)}</span></div>
           <div style={row}><span style={k}>{t("rowWith")}</span><span style={{ fontWeight: 700 }}>{staffLabel}</span></div>
-          <div style={row}><span style={k}>{t("rowDate")}</span><span style={{ fontWeight: 700, textTransform: "capitalize" }}>{t("dateAt", { date: longDate, time: T(time) })}</span></div>
+          <div style={row}><span style={k}>{t("rowDate")}</span><span style={{ fontWeight: 700 }}>{((x) => x.charAt(0).toLocaleUpperCase(locale) + x.slice(1))(t("dateAt", { date: longDate, time: T(time) }))}</span></div>
           {covered && (
             <div style={row}>
               <span style={k}>{t("rowCarnet")}</span>
@@ -801,7 +801,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
       {reschedId && resched && resched !== "missing" && (
         <div style={{ marginTop: 16, background: "var(--accent-soft)", border: "1px solid var(--accent-line)", borderRadius: 14, padding: "13px 18px", fontSize: 12.5, color: "var(--muted-2)", lineHeight: 1.6 }}>
           <b style={{ color: "var(--gold-dark)" }}>{t("rescheduling")}</b> — {t("refShort")} <b style={{ color: "var(--ink)" }}>{resched.ref}</b> · {t("currently")}{" "}
-          <b style={{ color: "var(--ink)", textTransform: "capitalize" }}>
+          <b className="cap-first" style={{ color: "var(--ink)" }}>
             {t("dateAt", {
               date: fmtDay(new Date(resched.startAt), { weekday: "long", day: "numeric", month: "long" }),
               // French writes the clock "14h30"; the others use their own.
@@ -983,7 +983,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
               )}
               <div style={{ display: "flex", marginTop: 10, fontSize: 12.5 }}>
                 <span style={{ color: "var(--muted)", width: 60 }}>{t("dateLbl")}</span>
-                <span style={{ fontWeight: 700, textTransform: "capitalize" }}>{dateLabel || "—"}{time != null ? ` · ${T(time)}` : ""}</span>
+                <span className="cap-first" style={{ fontWeight: 700 }}>{dateLabel || "—"}{time != null ? ` · ${T(time)}` : ""}</span>
               </div>
             </div>
 

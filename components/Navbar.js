@@ -29,7 +29,7 @@ const ACCT_SECTIONS = [
 export default function Navbar() {
   const path = usePath()
   const t = useT(common)
-  const { user, logout } = useAuth()
+  const { user, logout, ready } = useAuth()
   const { categories, categoryChildren } = useCatalog()
   const PRIMARY = categories.slice(0, 4)
   const [menu, setMenu] = useState(false)
@@ -91,7 +91,11 @@ export default function Navbar() {
 
         {/* User / login */}
         <div style={{ position: "relative", flex: "none" }}>
-          {user ? (
+          {/* Until the session is known, a quiet placeholder: showing "Se connecter"
+              then swapping it for the avatar flashed a signed-out header. */}
+          {!ready ? (
+            <span aria-hidden="true" style={{ display: "inline-block", width: 36, height: 36, borderRadius: "50%", background: "var(--line)" }} />
+          ) : user ? (
             <button type="button" onClick={() => { setMenu(false); setAcctOpen((u) => !u) }} aria-label={t("myAccount")} aria-expanded={acctOpen} aria-haspopup="true" style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--gold)", color: "var(--on-gold)", border: "none", fontSize: 12.5, fontWeight: 800 }}>{user.initials}</button>
           ) : (
             <Link href="/connexion" className="btn-gold" style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "var(--gold)", color: "var(--on-gold)", border: "none", borderRadius: 999, padding: "9px 18px", fontSize: 12.5, fontWeight: 800 }}>

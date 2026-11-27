@@ -72,13 +72,22 @@ export default function SearchBar() {
   }
 
   const go = () => {
+    // The city: the one picked, else the typed name when it is a known city
+    // (accents and case aside). The results page filters by its slug — a bare
+    // name used to be sent as ?ville= and silently ignored, so every city showed.
+    const plain = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase()
+    const typed = plain(ville)
+    const city = selectedCity || (typed ? cities.find((c) => plain(c.name) === typed || c.slug === typed)?.slug : null) || null
+
     // If a known category and/or city were picked from the dropdowns, prefer the clean route.
-    if (selectedCat && selectedCity) return router.push(`/${selectedCat}/${selectedCity}`)
+    if (selectedCat && city) return router.push(`/${selectedCat}/${city}`)
     if (selectedCat) return router.push(`/${selectedCat}`)
+    // City alone → its own, indexable page (as the full search form does).
+    if (city && !q.trim()) return router.push(`/salons/${city}`)
 
     const p = new URLSearchParams()
     if (q.trim()) p.set("q", q.trim())
-    if (ville.trim()) p.set("ville", ville.trim())
+    if (city) p.set("city", city)
     router.push("/salons" + (p.toString() ? `?${p}` : ""))
   }
   const clearQ = () => { setQ(""); setSelectedCat(null) }
@@ -125,6 +134,20 @@ export default function SearchBar() {
   const [qActive, setQActive] = useState(-1)
   const [villeActive, setVilleActive] = useState(-1)
   useEffect(() => setQActive(-1), [q, qOpen, searchResults])
+  // A click outside the search bar closes its lists — without swallowing that
+  // click. (A full-screen layer used to catch it: the first click on "Où ?" or
+  // "Rechercher" only closed the list, and the search needed a second click.)
+  const rootRef = useRef(null)
+  useEffect(() => {
+    if (!qOpen && !villeOpen) return
+    const close = (e) => {
+      if (rootRef.current?.contains(e.target)) return
+      setQOpen(false)
+      setVilleOpen(false)
+    }
+    document.addEventListener("pointerdown", close)
+    return () => document.removeEventListener("pointerdown", close)
+  }, [qOpen, villeOpen])
   useEffect(() => setVilleActive(-1), [ville, villeOpen])
   // The option chosen with the arrows stays in view in a scrolling list.
   useEffect(() => {
@@ -178,7 +201,7 @@ export default function SearchBar() {
 
   let qIndex = 0
   return (
-    <div style={{ display: "flex", gap: 10, marginTop: 26, flexWrap: "wrap", maxWidth: 680, pointerEvents: "auto" }}>
+    <div ref={rootRef} style={{ display: "flex", gap: 10, marginTop: 26, flexWrap: "wrap", maxWidth: 680, pointerEvents: "auto" }}>
       {/* ---- Que cherchez-vous ? ---- */}
       <div className="sb-q" style={{ position: "relative", flex: 2, minWidth: 200 }}>
         <label htmlFor="sb-q-input" style={label}>{t("whatLabel")}</label>
@@ -206,11 +229,19 @@ export default function SearchBar() {
         </div>
         {qOpen && (
           <>
-            <div onClick={() => setQOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 19 }} />
             {/* tabIndex -1: a scrolling list is a Tab stop in Chrome; focus stays in the field. */}
             <div id="sb-q-list" role="listbox" aria-label={t("suggestions")} tabIndex={-1} className="autocomplete-scroll" style={dropdown}>
               {q.trim() && !qOptions.length ? (
-                <div role="status" style={{ padding: "14px", fontSize: 12.5, color: "var(--muted)" }}>{t("noResults", { q: q.trim() })}</div>
+                // No salon or category by that name — but salons may well offer it
+                // as a service, which the full search finds: offer that instead of a dead end.
+                <button
+                  type="button"
+                  onMouseDown={(e) => { e.preventDefault(); setQOpen(false); go() }}
+                  style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "13px 14px", fontSize: 13, color: "var(--ink)", background: "none", border: 0, cursor: "pointer", textAlign: "start" }}
+                >
+                  <span aria-hidden="true" style={{ fontSize: 15 }}>⌕</span>
+                  <span>{t("searchServices", { q: q.trim() })}</span>
+                </button>
               ) : (
                 qGroups.map(([title, rows]) => (
                   <div key={title} role="group" aria-label={title}>
@@ -254,7 +285,6 @@ export default function SearchBar() {
         </div>
         {villeOpen && (
           <>
-            <div onClick={() => setVilleOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 19 }} />
             <div id="sb-ville-list" role="listbox" aria-label={t("cities")} tabIndex={-1} className="autocomplete-scroll" style={{ ...dropdown, maxHeight: 280 }}>
               {villeOptions.length === 0 ? (
                 <div role="status" style={{ padding: "14px", fontSize: 12.5, color: "var(--muted)" }}>{t("noCity")}</div>

@@ -150,7 +150,7 @@ export default function WaitlistJoin({ salon, svc, staffId, date, user, authRead
       <div style={{ display: "flex", gap: 7, marginTop: 8, flexWrap: "wrap" }}>
         {WHEN.map((w) => (
           <button type="button" key={w.id} aria-pressed={when === w.id} onClick={() => setWhen(w.id)} style={chip(when === w.id)}>
-            {w.id === "specific" && date ? <span style={{ textTransform: "capitalize" }}>{t("onDay", { date: dateLabel })}</span> : t(w.label)}
+            {w.id === "specific" && date ? <span className="cap-first">{t("onDay", { date: dateLabel })}</span> : t(w.label)}
           </button>
         ))}
       </div>

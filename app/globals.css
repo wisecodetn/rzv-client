@@ -1410,3 +1410,8 @@ html[lang="ar"] body {
 [dir="rtl"] .filter-drawer {
   animation-name: drawer-in-rtl;
 }
+
+/* A date written out ("samedi 28 novembre à 10:00") starts with a capital, and
+   only that: text-transform: capitalize also capitalised "Novembre" and "À". */
+.cap-first { display: inline-block; }
+.cap-first::first-letter { text-transform: uppercase; }
