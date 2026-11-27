@@ -82,7 +82,7 @@ export default function ContactCard() {
             tabIndex={-1}
             autoComplete="off"
             aria-hidden="true"
-            style={{ position: "absolute", insetInlineStart: -9999, width: 1, height: 1, opacity: 0 }}
+            className="hp-field"
           />
           {err && (
             <div role="alert" style={{ marginTop: 10, background: "var(--red-soft)", border: "1px solid var(--red-line)", borderRadius: 10, padding: "9px 11px", fontSize: 12.5, fontWeight: 700, color: "var(--muted-2)" }}>

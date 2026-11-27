@@ -947,12 +947,23 @@ a:focus-visible .rzv-mark-dot {
 }
 
 /* ── Newsletter (components/newsletter/*) ───────────────────────────── */
-.nl-hp {
+/* Anti-spam fields (honeypots): in the page for bots, invisible to people.
+   Hidden in place — never pushed off-screen: at left: -9999px, the Arabic
+   (right-to-left) pages grew ~10 000 px wide, since that side scrolls in RTL. */
+.nl-hp,
+.hp-field {
   position: absolute;
-  left: -9999px;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
   opacity: 0;
+  pointer-events: none;
 }
 .nl-form {
   display: flex;
