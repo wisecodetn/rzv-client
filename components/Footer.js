@@ -103,6 +103,7 @@ export default async function Footer() {
             <F href="/faqs">{t("lFaq")}</F>
             <F href="/glossaire">{t("lGlossary")}</F>
             <F href="/assistant">{t("lAssistant")}</F>
+            <F href="/application">{t("lApp")}</F>
             <F href="/gerer-rendez-vous">{t("lManage")}</F>
             <F href="/cgv">{t("lTerms")}</F>
             <F href="/confidentialite">{t("lPrivacy")}</F>

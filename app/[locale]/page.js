@@ -18,6 +18,9 @@ import { pageMeta } from "@/lib/meta"
 import { getT } from "@/lib/i18n"
 import { serverT, getLocale } from "@/lib/i18n-server"
 import home from "@/messages/home"
+import appPage from "@/messages/appPage"
+import AppDownloadCard from "@/components/AppDownloadCard"
+import { getClientApp } from "@/lib/app-download"
 
 export async function generateMetadata({ params }) {
   const { locale } = await params
@@ -50,7 +53,7 @@ export default async function Home() {
   // after another, each round-trip adding to every regeneration.
   // Platform reviews = salons' testimonials about Rezervy, published by our
   // team; the section disappears when there are none.
-  const [partners, nearby, categories, catalog, posts, content, reviews, plans, coverage, t, locale] = await Promise.all([
+  const [partners, nearby, categories, catalog, posts, content, reviews, plans, coverage, t, locale, app, ta] = await Promise.all([
     getPartnerSalons(),
     getFeaturedSalons(4),
     getCategories(),
@@ -62,6 +65,8 @@ export default async function Home() {
     getCoverage(),
     serverT(home),
     getLocale(),
+    getClientApp(),
+    serverT(appPage),
   ])
   const rtl = locale === "ar"
   const topCats = categories.slice(0, 4)
@@ -152,6 +157,31 @@ export default async function Home() {
                 <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 3 }}>{s.l}</div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* L'APPLICATION — the customer app (Android), its page is /application */}
+      <section className="wrap" style={{ padding: "44px 24px 0" }}>
+        <div className="app-promo" style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 20, padding: "26px 28px", display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: 24, alignItems: "center" }}>
+          <Image src="/app/rezervy-app-icon.png" alt={ta("iconAlt")} title={ta("homeTitle")} width={84} height={84} style={{ borderRadius: 20 }} />
+          <div style={{ minWidth: 0 }}>
+            <H2 sub={ta("homeSub")}>{ta("homeTitle")}</H2>
+            <p style={{ fontSize: 13.5, color: "var(--muted-2)", lineHeight: 1.7, margin: "8px 0 0", maxWidth: 560 }}>{ta("homeText")}</p>
+            <ul style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px", listStyle: "none", padding: 0, margin: "12px 0 0", fontSize: 12.5, fontWeight: 700, color: "var(--ink)" }}>
+              {ta("homePoints").map((x) => (
+                <li key={x} style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+                  <span aria-hidden="true" style={{ color: "var(--gold)" }}>✓</span>
+                  {x}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }}>
+            <AppDownloadCard app={app} t={ta} locale={locale} compact />
+            <Link href="/application" className="link-soft" style={{ fontSize: 13, fontWeight: 700, color: "var(--gold-dark)" }}>
+              {ta("homeMore")} <span className="flip-rtl">→</span>
+            </Link>
           </div>
         </div>
       </section>

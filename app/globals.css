@@ -542,6 +542,17 @@ html {
   .faq-grid {
     grid-template-columns: 1fr !important;
   }
+  /* Home: the app section (icon · text · button) stacks */
+  .app-promo {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+    padding: 22px 20px !important;
+  }
+  .app-promo > img {
+    width: 60px !important;
+    height: 60px !important;
+    border-radius: 15px !important;
+  }
 }
 
 /* Footer responsive grid */
