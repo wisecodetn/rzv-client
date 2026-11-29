@@ -40,6 +40,7 @@ const auth = {
     badCode: "Entrez le code à 6 chiffres reçu par e-mail.",
     genericShort: "Une erreur est survenue.",
     codeInvalid: "Code invalide ou expiré.",
+    alreadyActivated: "Ce compte est déjà activé : connectez-vous avec votre e-mail et votre mot de passe.",
     salonNeedsPhone: "Le salon en a besoin pour vous joindre en cas d’imprévu.",
 
     // Login
@@ -132,6 +133,7 @@ const auth = {
     badCode: "Enter the 6-digit code you received by e-mail.",
     genericShort: "Something went wrong.",
     codeInvalid: "Invalid or expired code.",
+    alreadyActivated: "This account is already activated: sign in with your e-mail and password.",
     salonNeedsPhone: "The salon needs it to reach you if anything comes up.",
 
     loginTitle: "Welcome back",
@@ -218,6 +220,7 @@ const auth = {
     badCode: "أدخل الرمز المكوّن من 6 أرقام الذي وصلك عبر البريد الإلكتروني.",
     genericShort: "حدث خطأ ما.",
     codeInvalid: "الرمز غير صحيح أو منتهي الصلاحية.",
+    alreadyActivated: "هذا الحساب مفعّل مسبقًا: سجّل الدخول ببريدك الإلكتروني وكلمة المرور.",
     salonNeedsPhone: "يحتاجه الصالون للتواصل معك عند أي طارئ.",
 
     loginTitle: "سعداء بعودتك",

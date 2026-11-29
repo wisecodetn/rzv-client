@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { useRouter, useT, useLocale } from "../LocaleProvider"
 import auth from "@/messages/auth"
 import { useAuth } from "../AuthProvider"
-import { AuthLayout, Field, PasswordField, SubmitBtn, Divider, GoogleButton, GoogleConsent, ErrorMsg, linkStyle, useGuestOnly } from "./AuthUI"
+import { AuthLayout, Field, PasswordField, SubmitBtn, Divider, GoogleButton, GoogleConsent, ErrorMsg, SuccessMsg, linkStyle, useGuestOnly } from "./AuthUI"
 import { returnPath } from "@/lib/safe-next"
 import { errorText } from "@/lib/errors"
 
@@ -18,7 +18,9 @@ export default function LoginForm() {
   // Without its language prefix: the router puts this page's language back.
   const next = returnPath(params.get("next"))
   const redirecting = useGuestOnly(next)
-  const [email, setEmail] = useState("")
+  // Sent here from the e-mail check when the account was already activated.
+  const activated = params.get("activated") === "1"
+  const [email, setEmail] = useState(() => (activated ? (params.get("email") || "").trim().toLowerCase() : ""))
   const [pw, setPw] = useState("")
   const [err, setErr] = useState("")
   const [loading, setLoading] = useState(false)
@@ -50,6 +52,7 @@ export default function LoginForm() {
       <Divider>{t("or")}</Divider>
       <form onSubmit={submit}>
         <ErrorMsg>{err}</ErrorMsg>
+        {activated && !err && <SuccessMsg>{t("alreadyActivated")}</SuccessMsg>}
         <Field label={t("email")} type="email" value={email} onChange={setEmail} placeholder={t("emailPh")} autoComplete="email" required />
         <PasswordField
           label={t("password")}

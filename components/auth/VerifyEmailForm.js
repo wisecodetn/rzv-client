@@ -53,6 +53,12 @@ export default function VerifyEmailForm() {
       // before that rule can still be verifying today.
       router.push(u?.needsPhone ? `/telephone?next=${encodeURIComponent(dest)}` : dest)
     } catch (ex) {
+      // Already activated: this page never signs anyone in — go to sign-in,
+      // e-mail filled in, with a word saying why.
+      if (ex.code === "auth/already-verified") {
+        router.push(`/connexion?email=${encodeURIComponent(em)}&activated=1&next=${encodeURIComponent(returnPath(sp.get("next")))}`)
+        return
+      }
       setErr(errorText(ex, t("codeInvalid"), locale))
     } finally {
       setLoading(false)
