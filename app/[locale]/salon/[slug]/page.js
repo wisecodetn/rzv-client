@@ -238,7 +238,8 @@ export default async function SalonPage({ params }) {
                 .map((p) => p.trim())
                 .filter(Boolean)
                 .map((para, i) => (
-                  <p key={i} style={{ margin: 0, fontSize: 13.5, lineHeight: 1.7, color: "var(--muted-2)" }}>
+                  // The salon writes its description in its own language: its direction follows the text.
+                  <p key={i} dir="auto" style={{ margin: 0, fontSize: 13.5, lineHeight: 1.7, color: "var(--muted-2)", textAlign: "start" }}>
                     {para.split("\n").map((line, j, arr) => (
                       <span key={j}>
                         {line}

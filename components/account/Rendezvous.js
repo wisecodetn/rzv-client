@@ -1,11 +1,15 @@
 "use client"
 import { useState, useEffect, useRef } from "react"
+import { useCatalog } from "@/components/CatalogProvider"
 import Link from "@/components/Link"
 import { useDialogFocus } from "@/lib/use-dialog-focus"
 import { errorText } from "@/lib/errors"
 import { criterionLabel } from "@/lib/salon-i18n"
 import { Card, H, STATUS, dMo, dDd, dTime, dFull, dLong, durLabel, payInfo, onQuoteBooking, useAccountFetch, LoadError, accountAction, apiError, Empty, useAccountT, windowText } from "./shared"
 import Phone from "@/components/Phone"
+
+/** Who does it: every member's first name (a shared booking has several). */
+const whoDoesIt = (b) => (b.staffNames?.length ? b.staffNames : [b.staff?.name]).filter(Boolean).map((n) => n.split(" ")[0]).join(", ")
 
 /* ── Liste d'attente ─────────────────────────────────────────────────
    Requests the customer made instead of booking a créneau. Shown only when
@@ -80,6 +84,7 @@ function WaitlistRequests() {
 export function Rendezvous() {
   const { t, locale } = useAccountT()
   const { data, loading, error, reload } = useAccountFetch("bookings")
+  const { getCity } = useCatalog()
   const [cancelling, setCancelling] = useState(null)
   const [reviewing, setReviewing] = useState(null) // the past booking being rated
   const upcoming = data?.upcoming || []
@@ -91,7 +96,9 @@ export function Rendezvous() {
     const err = await accountAction(`/api/account/bookings/${b.id}/cancel`, "POST", t("cancelFailed"), locale)
     setCancelling(null)
     if (err) window.alert(err)
-    else reload()
+    // Refused or done, the list is re-read: a booking that changed meanwhile
+    // (started, cancelled by the salon) must not keep stale buttons.
+    reload()
   }
 
   return (
@@ -108,9 +115,11 @@ export function Rendezvous() {
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 4, minWidth: 0 }}>
           {upcoming.map((b) => {
-            const st = STATUS[b.status] || STATUS.pending
+            // Started and not closed yet: "en cours", not its booking status.
+            const st = b.inProgress ? { l: "inProgress", c: "var(--green)", bg: "var(--green-soft)" } : STATUS[b.status] || STATUS.pending
             const pay = payInfo(t, b)
-            const where = [b.salon?.area, b.salon?.city].filter(Boolean).join(", ")
+            // The city in the page's language (catalogue), the stored name otherwise.
+            const where = [b.salon?.area, getCity(b.salon?.citySlug)?.name || b.salon?.city].filter(Boolean).join(locale === "ar" ? "، " : ", ")
             return (
               <Card key={b.id} style={{ minWidth: 0, padding: 0, overflow: "hidden" }}>
                 <div style={{ display: "flex", gap: 16, padding: 18, flexWrap: "wrap", minWidth: 0 }}>
@@ -122,7 +131,7 @@ export function Rendezvous() {
                     <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                       <div style={{ fontWeight: 800, fontSize: 14.5, minWidth: 0 }}>
                         {b.service}
-                        {b.staff?.name && <span style={{ fontWeight: 600, fontSize: 13, color: "var(--muted-2)" }}> · {t("withStaff", { name: b.staff.name.split(" ")[0] })}</span>}
+                        {b.staff?.name && <span style={{ fontWeight: 600, fontSize: 13, color: "var(--muted-2)" }}> · {t("withStaff", { name: whoDoesIt(b) })}</span>}
                       </div>
                       <span style={{ fontSize: 11, fontWeight: 800, borderRadius: 999, padding: "4px 12px", background: st.bg, color: st.c, whiteSpace: "nowrap" }}>{t(st.l)}</span>
                     </div>
@@ -131,7 +140,7 @@ export function Rendezvous() {
                     </div>
                     <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 3 }}>
                       <Link href={`/salon/${b.salon?.slug}`} title={b.salon?.name || "Rezervy"} style={{ color: "var(--gold-dark)", fontWeight: 700 }}>{b.salon?.name}</Link>
-                      {b.salon?.address ? ` · ${b.salon.address}` : ""}{where ? `, ${where}` : ""}
+                      {b.salon?.address ? <> · <bdi dir="auto">{b.salon.address}</bdi></> : ""}{where ? `${locale === "ar" ? "، " : ", "}${where}` : ""}
                     </div>
                     <div style={{ fontSize: 12.5, color: pay.c, fontWeight: 700, marginTop: 6 }}>{pay.t}</div>
                     <div style={{ fontSize: 11, color: "var(--faint)", marginTop: 4 }}>{t("ref", { ref: b.ref })}</div>
@@ -146,7 +155,8 @@ export function Rendezvous() {
                   )}
                   <Link href={`/salon/${b.salon?.slug}`} title={b.salon?.name || "Rezervy"} style={{ fontSize: 12, fontWeight: 700, color: "var(--gold-dark)", border: "1px solid var(--accent-line)", borderRadius: 10, padding: "8px 13px" }}>{t("seeSalon")}</Link>
                   <span style={{ flex: 1 }} />
-                  <span style={{ fontSize: 11, color: "var(--faint)" }}>{t("cancellableUntil")}</span>
+                  {/* The line follows the state: cancellable before the start, under way once started. */}
+                  <span style={{ fontSize: 11, color: "var(--faint)" }}>{b.canCancel ? t("cancellableUntil") : b.inProgress ? t("inProgressNote") : ""}</span>
                   {b.canCancel && (
                     <Link href={`/salon/${b.salon?.slug}/reserver?resched=${b.id}`} title={t("reschedTitle")} className="btn-gold" style={{ background: "var(--gold)", color: "var(--on-gold)", borderRadius: 10, padding: "8px 14px", fontWeight: 800, fontSize: 12, whiteSpace: "nowrap", flex: "none" }}>
                       {t("resched")}
@@ -174,10 +184,14 @@ export function Rendezvous() {
               const st = STATUS[b.status] || STATUS.completed
               return (
                 <div key={b.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "13px 18px", borderBottom: i < past.length - 1 ? "1px solid var(--line-soft)" : "none", fontSize: 13, flexWrap: "wrap" }}>
-                  <div style={{ color: "var(--muted)", width: 110, fontSize: 12.5, flex: "none" }}>{dFull(locale, b.startAt)}</div>
+                  <div style={{ color: "var(--muted)", width: 110, fontSize: 12.5, flex: "none" }}>
+                    {dFull(locale, b.startAt)}
+                    <div style={{ fontSize: 11.5, color: "var(--faint)" }}><bdi dir="ltr">{dTime(locale, b.startAt)}</bdi></div>
+                  </div>
                   <div style={{ fontWeight: 700, flex: 1, minWidth: 140 }}>
                     {b.service}
-                    {b.staff?.name && <span style={{ fontWeight: 500, color: "var(--muted)" }}> · {t("withStaff", { name: b.staff.name.split(" ")[0] })}</span>}
+                    {b.staff?.name && <span style={{ fontWeight: 500, color: "var(--muted)" }}> · {t("withStaff", { name: whoDoesIt(b) })}</span>}
+                    {b.salon?.name && <div style={{ fontWeight: 600, fontSize: 12, color: "var(--muted)", marginTop: 2 }}>{b.salon.name}</div>}
                   </div>
                   <span style={{ fontSize: 10.5, fontWeight: 800, borderRadius: 999, padding: "3px 10px", background: st.bg, color: st.c }}>{t(st.l)}</span>
                   <div style={{ color: "var(--muted)", fontSize: 12.5 }}>

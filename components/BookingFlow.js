@@ -139,6 +139,13 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
   // or "missing" when it can't be rescheduled (past/cancelled/not yours).
   const [resched, setResched] = useState(null)
   const reschedRef = useRef(false)
+  // A booking of several services (or a shared one, or a forfait) is moved as
+  // it is — all its parts together, with their people: it stands in for the
+  // prestation, and nobody is picked here.
+  const [reschedSvc, setReschedSvc] = useState(null)
+  // Who did it when the move started: the current time with that same person
+  // is the current appointment, not a choice.
+  const [reschedStaff, setReschedStaff] = useState(null)
 
   // Load the booking being rescheduled, lock its prestation, preselect its
   // praticien·ne, and open the calendar on its current month.
@@ -158,11 +165,29 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
         // The API sends the service alone and the person apart (`staff`).
         const svcName = b.service
         const i = flat.findIndex((s) => s.n === svcName)
-        if (i < 0) { setResched("missing"); return }
-        const withWho = b.staff?.name
-        const member = withWho ? staff.find((p) => p.n === withWho || p.n.split(" ")[0] === withWho) : null
-        setSvcI(i)
-        if (member && flat[i].who.includes(member.id)) setStaffId(member.id)
+        const names = (b.staffNames?.length ? b.staffNames : [b.staff?.name]).filter(Boolean)
+        if (i < 0 || names.length > 1) {
+          setReschedSvc({
+            id: `resched:${b.id}`,
+            n: b.service,
+            // The label the page translates ("45 min", "2h15").
+            d: b.durationMin >= 60 ? `${Math.floor(b.durationMin / 60)}h${b.durationMin % 60 ? String(b.durationMin % 60).padStart(2, "0") : ""}` : `${b.durationMin} min`,
+            m: b.durationMin,
+            p: b.amountTnd,
+            cat: "",
+            who: [],
+            isPack: true,
+            contents: names.length ? [names.map((n) => n.split(" ")[0]).join(", ")] : [b.service],
+          })
+        } else {
+          const withWho = b.staff?.name
+          const member = withWho ? staff.find((p) => p.n === withWho || p.n.split(" ")[0] === withWho) : null
+          setSvcI(i)
+          if (member && flat[i].who.includes(member.id)) {
+            setStaffId(member.id)
+            setReschedStaff(member.id)
+          }
+        }
         const cur = new Date(b.startAt)
         setYm({ y: cur.getFullYear(), m: cur.getMonth() })
         setResched(b)
@@ -186,9 +211,13 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           startAt: startAt.toISOString(),
-          // The id decides who is booked; the first name only labels it "(avec X)".
-          staffId: staffId === "any" ? "any" : staffId,
-          staffName: staffId === "any" ? "any" : staff.find((p) => p.id === staffId)?.n.split(" ")[0],
+          // Moved as it is (several parts, a forfait): its people stay — nothing sent.
+          ...(reschedSvc
+            ? {}
+            : {
+                staffId: staffId === "any" ? "any" : staffId,
+                staffName: staffId === "any" ? "any" : staff.find((p) => p.id === staffId)?.n.split(" ")[0],
+              }),
         }),
       })
       const data = await res.json().catch(() => null)
@@ -197,7 +226,10 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
         return
       }
       if (!res.ok) {
-        if (data?.code === "booking/bad-date") setTime(null)
+        // Refused (time taken meanwhile, too soon, unchanged…): the picked time is
+        // dropped and the calendar re-read, so nothing stale stays selected.
+        setTime(null)
+        setAvailTick((n) => n + 1)
         throw apiError(data, t("errResched"))
       }
       setBooked({ ...data, rescheduled: true })
@@ -291,7 +323,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
     if (confirmOnArrival && user && validDate && validTime) setView("recap")
   }, [authReady, user, salon.slug, flat, staff, today, confirmOnArrival, reschedId])
 
-  const svc = svcI != null ? flat[svcI] : null
+  const svc = reschedSvc ?? (svcI != null ? flat[svcI] : null)
 
   /* The customer's subscriptions (given by salons). One that includes this
      service here, with a credit left, can cover the visit: nothing to pay. */
@@ -341,14 +373,20 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
     setItem(
       !svc?.id
         ? null
-        : svc.isPack
+        : reschedId
+          // Moving a booking: its own steps, from the account (its time set aside); a
+          // single service may change person ("any" or someone), a multi-part one never.
+          ? `resched:${reschedSvc ? "" : staffId || ""}`
+          : svc.isPack
           ? `pack:${svc.packId}`
           : staffId && staffId !== "any"
             ? `${svc.id}:${staffId}`
             : String(svc.id),
     )
-  }, [svc?.id, staffId])
+  }, [svc?.id, staffId, reschedId, reschedSvc])
 
+  // Bumped after a refusal: the month and the day are fetched again.
+  const [availTick, setAvailTick] = useState(0)
   const [monthAvail, setMonthAvail] = useState(null)
   const [monthLoading, setMonthLoading] = useState(false)
   const [dayAvail, setDayAvail] = useState(null)
@@ -356,10 +394,17 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
   const [availErr, setAvailErr] = useState("")
 
   /** The selection as query params: a forfait by its id, services as items. */
-  const target = (it) => (it.startsWith("pack:") ? { pack: it.slice(5) } : { items: it })
+  const target = (it) =>
+    it.startsWith("resched:") ? (it.slice(8) ? { staffId: it.slice(8) } : {}) : it.startsWith("pack:") ? { pack: it.slice(5) } : { items: it }
 
+  // Moving a booking asks the account: every time that would be free without it
+  // (so it can shift by 15 min). Only its signed-in owner gets that answer.
   const ask = (qs) =>
-    fetch(`/api/salon/${encodeURIComponent(salon.slug)}/availability?${qs}`).then(async (r) => {
+    fetch(
+      reschedId
+        ? `/api/account/bookings/${encodeURIComponent(reschedId)}/availability?${qs}`
+        : `/api/salon/${encodeURIComponent(salon.slug)}/availability?${qs}`,
+    ).then(async (r) => {
       const d = await r.json().catch(() => null)
       if (!r.ok) throw apiError(d, t("errAvail"))
       return d
@@ -380,7 +425,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
       .catch((e) => { if (alive) { setMonthAvail(null); setAvailErr(errorText(e, t("errAvail"), locale)) } })
       .finally(() => alive && setMonthLoading(false))
     return () => { alive = false }
-  }, [salon.slug, item, ym.y, ym.m, t, locale])
+  }, [salon.slug, item, ym.y, ym.m, t, locale, availTick])
 
   // The selected day's slots.
   useEffect(() => {
@@ -393,7 +438,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
       .catch((e) => { if (alive) { setDayAvail(null); setAvailErr(errorText(e, t("errAvail"), locale)) } })
       .finally(() => alive && setAvailLoading(false))
     return () => { alive = false }
-  }, [salon.slug, item, date, t, locale])
+  }, [salon.slug, item, date, t, locale, availTick])
 
   /** Per-day state from the API calendar, keyed by YYYY-MM-DD. */
   const calByDay = useMemo(() => {
@@ -458,7 +503,14 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
     setTime(null)
   }
 
-  const ready = svc && date && time != null && !dateFull && !submitting && (!covered || aboDateOk)
+  /** The booking's current time, on its day, with the same people: not a move. */
+  const isCurrentSlot = (m) => {
+    if (!reschedId || !resched || resched === "missing" || !date) return false
+    const cur = new Date(resched.startAt)
+    if (dayKey(cur) !== dayKey(date) || cur.getHours() * 60 + cur.getMinutes() !== m) return false
+    return !!reschedSvc || staffId === reschedStaff
+  }
+  const ready = svc && date && time != null && !isCurrentSlot(time) && !dateFull && !submitting && (!covered || aboDateOk)
   const hint = !svc ? t("hintService") : unbookable ? t("hintUnbookable") : !date ? t("hintDate") : dateFull ? t("dayFull") : time == null ? t("hintTime") : null
 
   /** Step 2/3: persist the selections, then either route a guest to sign-in
@@ -516,10 +568,12 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
       if (!res.ok) {
         // Slot no longer bookable (passed / taken meanwhile) → back to the
         // picker with the message visible, so the user chooses a new créneau.
-        if (data?.code === "booking/bad-date" || data?.code === "booking/service-not-found") {
+        if (data?.code === "booking/bad-date" || data?.code === "booking/service-not-found" || data?.code === "booking/slot-taken") {
           setTime(null)
           setView("pick")
         }
+        // Whatever the refusal, the times shown are re-read.
+        setAvailTick((n) => n + 1)
         throw apiError(data, t("errBooking"))
       }
       // Card deposit → hand over to Stripe's hosted page; we come back on
@@ -638,7 +692,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
             <span style={{ width: 44, height: 44, borderRadius: 12, background: "linear-gradient(135deg,#333333,#000000)", color: "#FFFFFF", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 17, flex: "none" }}>{salon.ini}</span>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontWeight: 800, fontSize: 15 }}>{salon.name}</div>
-              <div style={{ fontSize: 12, color: "var(--muted)" }}><bdi dir="auto">{salon.address}, {salon.city}</bdi></div>
+              <div style={{ fontSize: 12, color: "var(--muted)" }}>{/* Address and city each keep their own direction (a Latin address inside an Arabic page) — in ONE span, so a flex row does not put its gap around the comma. */}<span><bdi dir="auto">{salon.address}</bdi>{salon.address && salon.city ? (locale === "ar" ? "، " : ", ") : ""}<bdi dir="auto">{salon.city}</bdi></span></div>
             </div>
           </div>
 
@@ -795,7 +849,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
       <h1 className="serif booking-title" style={{ margin: 0, fontWeight: 400 }}>{salon.name}</h1>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 7, fontSize: 12.5, color: "var(--muted)", flexWrap: "wrap" }}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" /><circle cx="12" cy="10" r="2.6" /></svg>
-        <bdi dir="auto">{salon.address}, {salon.city}</bdi>
+        {/* Address and city each keep their own direction (a Latin address inside an Arabic page) — in ONE span, so a flex row does not put its gap around the comma. */}<span><bdi dir="auto">{salon.address}</bdi>{salon.address && salon.city ? (locale === "ar" ? "، " : ", ") : ""}<bdi dir="auto">{salon.city}</bdi></span>
         <span style={{ color: "var(--gold-dark)", fontWeight: 800 }}>★ {salon.rate}</span>
         <span>({reviewsLabel(locale, salon.rev)})</span>
       </div>
@@ -938,6 +992,14 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
                             {list.map((m) => {
                               const on = time === m
                               const [bd, bg] = sel(on)
+                              // The appointment's own time (same day, same person): shown, not offered.
+                              if (isCurrentSlot(m)) {
+                                return (
+                                  <button key={m} disabled aria-disabled="true" title={t("currentSlot")} style={{ height: 44, fontSize: 12.5, fontWeight: 700, border: "1.5px dashed var(--line-strong)", background: "var(--bg)", borderRadius: 11, color: "var(--muted)", cursor: "default", lineHeight: 1.1 }}>
+                                    {T(m)}<br /><span style={{ fontSize: 10.5, fontWeight: 600 }}>{t("currentSlot")}</span>
+                                  </button>
+                                )
+                              }
                               return (
                                 <button key={m} onClick={() => setTime(m)} aria-pressed={on} style={{ height: 44, fontSize: 13.5, fontWeight: on ? 800 : 700, border: `1.5px solid ${bd}`, background: on ? "var(--ink)" : bg, borderRadius: 11, color: on ? "var(--card)" : "var(--ink)", cursor: "pointer" }}>
                                   {T(m)}
@@ -1047,8 +1109,9 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
             <div style={{ fontSize: 13, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {svc ? svc.n : t("noServiceShort")}
             </div>
-            <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textTransform: date && time != null ? "capitalize" : "none" }}>
-              {date && time != null ? `${dateLabel} · ${T(time)}` : hint || ""}
+            <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {/* "Jeu. 3 déc." — the first letter only (capitalize made it "Jeu. 3 Déc."). */}
+              {date && time != null ? ((x) => x.charAt(0).toUpperCase() + x.slice(1))(`${dateLabel} · ${T(time)}`) : hint || ""}
             </div>
           </div>
           <div style={{ textAlign: "end", flex: "none" }}>

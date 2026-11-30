@@ -380,6 +380,9 @@ button {
    in the bottom corner (64px + its margin). */
 @media (max-width: 560px) {
   .auth-shell { padding-bottom: 104px !important; }
+  /* Same for the booking page and the account pages: the last day, time or
+     card can always be scrolled clear of the assistant's button. */
+  .booking-grid, .account-layout { padding-bottom: 72px; }
 }
 
 /* One-page booking layout: choices column + sticky summary aside */

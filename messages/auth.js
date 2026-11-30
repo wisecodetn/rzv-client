@@ -88,6 +88,9 @@ const auth = {
     verifyTitle: "Vérifiez votre e-mail",
     verifySub: "Un code de vérification à 6 chiffres vous a été envoyé. Saisissez-le pour activer votre compte.",
     newCodeSent: "Nouveau code envoyé à {email} — valable 10 minutes.",
+    // The same answer whatever the address (unknown, waiting, already active): nothing reveals which.
+    newCodeIfPending: "Si un compte attend sa confirmation pour {email}, un nouveau code vient d’y être envoyé (valable 10 minutes). Votre compte est déjà activé ?",
+    signInInstead: "Connectez-vous",
     verifySubmit: "Activer mon compte",
     resend: "Renvoyer le code",
 
@@ -176,6 +179,8 @@ const auth = {
     verifyTitle: "Verify your e-mail",
     verifySub: "We've sent you a 6-digit verification code. Enter it to activate your account.",
     newCodeSent: "New code sent to {email} — valid for 10 minutes.",
+    newCodeIfPending: "If an account is waiting for confirmation at {email}, a new code has just been sent to it (valid for 10 minutes). Is your account already activated?",
+    signInInstead: "Sign in",
     verifySubmit: "Activate my account",
     resend: "Resend the code",
 
@@ -263,6 +268,8 @@ const auth = {
     verifyTitle: "أكّد بريدك الإلكتروني",
     verifySub: "أرسلنا إليك رمز تحقق من 6 أرقام. أدخله لتفعيل حسابك.",
     newCodeSent: "أُرسل رمز جديد إلى {email} — صالح لمدة 10 دقائق.",
+    newCodeIfPending: "إذا كان هناك حساب بانتظار التأكيد على {email}، فقد أُرسل إليه رمز جديد الآن (صالح لمدة 10 دقائق). هل حسابك مفعَّل مسبقًا؟",
+    signInInstead: "سجّل الدخول",
     verifySubmit: "تفعيل حسابي",
     resend: "إعادة إرسال الرمز",
 

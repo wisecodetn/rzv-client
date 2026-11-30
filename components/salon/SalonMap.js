@@ -105,7 +105,7 @@ export default function SalonMap({ lat, lng, name, address, zoom = 15 }) {
         }}
       />
       <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
-        <div style={{ fontSize: 12.5, color: "var(--muted-2)", flex: 1, minWidth: 0 }}>{address}</div>
+        <div dir="auto" style={{ fontSize: 12.5, color: "var(--muted-2)", flex: 1, minWidth: 0, textAlign: "start" }}>{address}</div>
         <a
           href={directions}
           title={t("directionsTitle", { name })}

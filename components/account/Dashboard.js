@@ -1,12 +1,17 @@
 "use client"
 import Link from "@/components/Link"
+import { useCatalog } from "@/components/CatalogProvider"
 import { useAuth } from "../AuthProvider"
 import { H, dMo, dDd, dTime, useAccountFetch, LoadError, useAccountT } from "./shared"
+
+/** Who does it: every member's first name (a shared booking has several). */
+const whoDoesIt = (b) => (b.staffNames?.length ? b.staffNames : [b.staff?.name]).filter(Boolean).map((n) => n.split(" ")[0]).join(", ")
 
 /* ── Tableau de bord ─────────────────────────────────────────────── */
 export function Dashboard() {
   const { user } = useAuth()
   const { t, locale } = useAccountT()
+  const { getCity } = useCatalog()
   const { data: ov, error: ovErr, reload: ovReload } = useAccountFetch("overview")
   if (!user) return null
   const first = user.name.split(" ")[0]
@@ -33,9 +38,9 @@ export function Dashboard() {
             <div style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "rgba(255,255,255,0.9)" }}>{t("nextBooking")}</div>
             <div style={{ fontWeight: 800, fontSize: 15, marginTop: 3 }}>
               {next.service}
-              {next.staff?.name && <span style={{ fontWeight: 600, fontSize: 13, opacity: 0.85 }}> · {t("withStaff", { name: next.staff.name.split(" ")[0] })}</span>}
+              {next.staff?.name && <span style={{ fontWeight: 600, fontSize: 13, opacity: 0.85 }}> · {t("withStaff", { name: whoDoesIt(next) })}</span>}
             </div>
-            <div style={{ fontSize: 12.5, color: "rgba(255,255,255,0.8)", marginTop: 2 }}>{dTime(locale, next.startAt)} · {next.salon?.name}{next.salon?.city ? `, ${next.salon.city}` : ""}</div>
+            <div style={{ fontSize: 12.5, color: "rgba(255,255,255,0.8)", marginTop: 2 }}>{dTime(locale, next.startAt)} · {next.salon?.name}{next.salon?.city ? `${locale === "ar" ? "، " : ", "}${getCity(next.salon.citySlug)?.name || next.salon.city}` : ""}</div>
           </div>
           <Link href="/compte/rendez-vous" style={{ background: "#FFFFFF", color: "#000000", borderRadius: 10, padding: "10px 18px", fontWeight: 800, fontSize: 12.5, whiteSpace: "nowrap", flex: "none" }}>{t("manage")}</Link>
         </div>

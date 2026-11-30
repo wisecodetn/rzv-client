@@ -36,7 +36,7 @@ function popupHtml(s, withListButton, { t, lp, locale }) {
     <div class="rzv-pop-body">
       <a class="rzv-pop-name" href="${salonHref}" title="${esc(s.name)}">${esc(s.name)}</a>
       <div class="rzv-pop-meta">${Number(s.rev) > 0 ? `<span class="rzv-pop-rate">★ ${esc(num(locale, s.rate))}</span> <span>(${esc(reviewsLabel(locale, s.rev))})</span>` : `<span class="rzv-pop-new">${esc(newLabel(locale))}</span>`}${where ? ` · ${esc(where)}` : ""}</div>
-      ${s.address ? `<div class="rzv-pop-addr">${esc(s.address)}</div>` : ""}
+      ${s.address ? `<div class="rzv-pop-addr" dir="auto">${esc(s.address)}</div>` : ""}
       <div class="rzv-pop-row">
         ${s.slotLabel ? `<span class="rzv-pop-badge ${s.open ? "is-open" : ""}">${esc(openLabel(locale, s.slotLabel))}</span>` : ""}
         ${s.from > 0 ? `<span class="rzv-pop-price">${esc(t("fromWord"))} <b>${esc(t("price", { n: locale === "fr" ? s.from : num(locale, s.from) }))}</b></span>` : `<span class="rzv-pop-price">${esc(t("onQuote"))}</span>`}

@@ -161,7 +161,8 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* PRESTATIONS POPULAIRES */}
+      {/* PRESTATIONS POPULAIRES — only when there are some (an empty heading said nothing). */}
+      {popular.length > 0 && (
       <section className="wrap" style={{ padding: "44px 24px 8px" }}>
         <H2 sub={t("popularSub")}>{t("popularTitle")}</H2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(230px,1fr))", gap: 12, marginTop: 16 }}>
@@ -176,6 +177,7 @@ export default async function Home() {
           ))}
         </div>
       </section>
+      )}
 
       {/* REZERVY DANS VOTRE VILLE */}
       <section className="wrap" style={{ padding: "40px 24px 8px" }}>

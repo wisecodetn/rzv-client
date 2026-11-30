@@ -140,7 +140,7 @@ const SalonRow = memo(function SalonRow({ s, catSlugs, active, onHover, first = 
             </h3>
             <span style={{ whiteSpace: "nowrap" }}><span style={{ fontSize: 12.5, fontWeight: 800, color: "var(--ink)" }}>★ {num(locale, s.rate)}</span> <span style={{ fontSize: 12, color: "var(--faint)" }}>({s.rev})</span></span>
           </div>
-          <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 2 }}>{[s.address, s.area].filter(Boolean).join(" · ")}</div>
+          <div dir="auto" style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 2, textAlign: "start" }}>{[s.address, s.area].filter(Boolean).join(" · ")}</div>
           <div style={{ display: "flex", gap: 5, marginTop: 8, flexWrap: "wrap" }}>
             {s.tags.slice(0, 3).map((t) => (
               <span key={t} style={{ fontSize: 11, fontWeight: 600, background: "var(--surface-2)", color: "var(--muted-2)", borderRadius: 999, padding: "3px 10px" }}>{t}</span>

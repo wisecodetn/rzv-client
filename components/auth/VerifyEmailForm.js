@@ -32,7 +32,9 @@ export default function VerifyEmailForm() {
     setSending(true)
     try {
       await resendVerification(em)
-      setInfo(t("newCodeSent", { email: em }))
+      // Never "sent" for certain: the server answers the same for an unknown, a waiting or an
+      // already active address — the message says so, and offers to sign in.
+      setInfo(t("newCodeIfPending", { email: em }))
     } catch (ex) {
       setErr(errorText(ex, t("genericShort"), locale), fieldOfError(ex))
     } finally {
@@ -74,7 +76,12 @@ export default function VerifyEmailForm() {
     >
       <form onSubmit={submit}>
         <ErrorMsg tick={errTick}>{err}</ErrorMsg>
-        {info && <SuccessMsg>{info}</SuccessMsg>}
+        {info && (
+          <SuccessMsg>
+            {info}{" "}
+            <Link href="/connexion" style={{ fontWeight: 800, textDecoration: "underline" }}>{t("signInInstead")}</Link>
+          </SuccessMsg>
+        )}
         <Field invalid={errField === "email"} label={t("email")} type="email" value={email} onChange={setEmail} placeholder={t("emailPh")} autoComplete="email" required />
         <Field invalid={errField === "code"} label={t("code")} value={code} onChange={setCode} placeholder={t("codePh")} autoComplete="one-time-code" required />
         <SubmitBtn loading={loading}>{t("verifySubmit")}</SubmitBtn>

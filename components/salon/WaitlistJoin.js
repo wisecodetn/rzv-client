@@ -110,7 +110,8 @@ export default function WaitlistJoin({ salon, svc, staffId, date, user, authRead
     // The API words the window in French; other languages re-say the one that was sent.
     const tail = MOMENT.find((m) => m.id === moment)?.tail
     const head = when === "specific" && date ? t("onDay", { date: dateLabel }) : t(WHEN.find((w) => w.id === when)?.label)
-    const windowLabel = locale === DEFAULT_LOCALE ? joined.window : tail ? `${head}, ${t(tail)}` : head
+    // Arabic joins with its own comma (،).
+    const windowLabel = locale === DEFAULT_LOCALE ? joined.window : tail ? `${head}${locale === "ar" ? "، " : ", "}${t(tail)}` : head
     return (
       <div style={box}>
         <div style={{ fontWeight: 800, fontSize: 13.5, color: "var(--green)" }}>{t("joinedTitle")}</div>

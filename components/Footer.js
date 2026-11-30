@@ -120,7 +120,8 @@ export default async function Footer() {
           <span>
             {t("publishedBy")}{" "}
             <a href="https://wisecode.tn" title={t("publisherTitle")} target="_blank" rel="noopener" className="link-soft" style={{ color: "var(--ink)", fontWeight: 700 }}>{OPERATOR.name}</a>
-            {" "}· {OPERATOR.city}
+            {/* The publisher's city in the page's language (the catalogue's name for it), not the Latin "Sousse" on /ar. */}
+            {" "}· {cities.find((c) => c.slug === OPERATOR.city.toLowerCase())?.name || OPERATOR.city}
           </span>
         </div>
       </div>

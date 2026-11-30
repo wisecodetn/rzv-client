@@ -25,6 +25,12 @@ import AssistantAvatar from "./AssistantAvatar"
    Styles: globals.css → .rzv-assist. */
 
 const TEASER_KEY = "rzv:assist-teaser"
+/* Pages where a person fills, reads or taps step by step (sign-in and sign-up,
+   a salon and every booking step, managing an appointment, the account): on a
+   phone the assistant steps aside there entirely — its round button or greeting
+   always ended up over a button or a line of text (qa item 16a). It stays on
+   the browsing pages (home, categories, search, blog…). */
+const QUIET_ON_PHONE = /^(?:\/(?:en|ar))?\/(?:salon|connexion|inscription|verifier-email|mot-de-passe-oublie|reinitialiser-mot-de-passe|compte|gerer-rendez-vous|rdv|liste-attente|telephone)(?:\/|$)/
 const CHAT_KEY = "rzv:assist-chat"
 /** Random id of this conversation: what the server keeps it under (anonymous). */
 const CID_KEY = "rzv:assist-cid"
@@ -495,7 +501,7 @@ export default function AssistantBubble() {
   const waiting = busy && (!!step || last?.role !== "assistant" || !last.content)
 
   return (
-    <div className={`rzv-assist ${open ? "is-open" : ""}`}>
+    <div className={`rzv-assist ${open ? "is-open" : ""}${QUIET_ON_PHONE.test(pathname || "") ? " rzv-assist--quiet" : ""}`}>
       {open && (
         <div
           ref={panelRef}

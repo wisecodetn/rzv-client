@@ -36,6 +36,26 @@
   body:has(.auth-shell) .rzv-assist-teaser {
     display: none;
   }
+  /* The booking page and the account pages are full of days, times and cards
+     to tap: no greeting card over them, and a smaller round button (the pages
+     keep room at the bottom so the last item can always scroll clear of it). */
+  body:has(.booking-grid) .rzv-assist-teaser,
+  body:has(.account-layout) .rzv-assist-teaser {
+    display: none;
+  }
+  body:has(.account-layout) .rzv-assist-btn {
+    scale: 0.75;
+    transform-origin: bottom right;
+  }
+  [dir="rtl"] body:has(.account-layout) .rzv-assist-btn {
+    transform-origin: bottom left;
+  }
+  /* Booking on a phone: the booking bar holds the bottom of the screen and the
+     calendar and times fill the rest — any floating button would sit on a day
+     or a time. The assistant steps aside until the booking is done. */
+  body:has(.booking-grid):has(.booking-bar) .rzv-assist {
+    display: none;
+  }
 }
 
 /* Launcher button */
@@ -599,4 +619,18 @@
 [dir="rtl"] .rzv-assist-link:hover,
 [dir="rtl"] .rzv-assist-card:hover {
   transform: translateX(-2px);
+}
+
+/* Phones (qa item 16a): on step-by-step pages (sign-in/up, a salon and every
+   booking step, managing an appointment, the account — AssistantBubble's
+   QUIET_ON_PHONE) the assistant steps aside entirely; everywhere else the
+   one-line greeting never shows (it covered buttons and text), only the round
+   button does. */
+@media (max-width: 560px) {
+  .rzv-assist--quiet {
+    display: none !important;
+  }
+  .rzv-assist-teaser {
+    display: none !important;
+  }
 }

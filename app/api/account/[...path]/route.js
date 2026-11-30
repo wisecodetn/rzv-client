@@ -47,7 +47,8 @@ async function proxy(req, { params }) {
   const parts = safeSegments(path)
   if (!parts || !ALLOWED_ROOTS.has(parts[0])) return NextResponse.json({ message: "Introuvable." }, { status: 404 })
 
-  const target = `${BASE}/client/${parts.map(encodeURIComponent).join("/")}`
+  // The query string goes along (the slots for moving a booking take ?date&days&staffId).
+  const target = `${BASE}/client/${parts.map(encodeURIComponent).join("/")}${new URL(req.url).search}`
   const cookie = req.headers.get("cookie") || ""
   let body
   if (req.method !== "GET") {

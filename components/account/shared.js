@@ -66,7 +66,8 @@ export function windowText(locale, t, label) {
     const month = fmtDate(locale, new Date(2026, mi, 1), { month: "long" })
     h = t("wlOn", { date: `${dayName(locale, m[1])} ${m[2]} ${month}` })
   }
-  return tail ? `${h}, ${t(WL_MOMENT[tail])}` : h
+  // Arabic joins with its own comma (،), not the Latin one.
+  return tail ? `${h}${locale === "ar" ? "، " : ", "}${t(WL_MOMENT[tail])}` : h
 }
 
 /**
