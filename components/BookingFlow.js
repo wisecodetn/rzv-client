@@ -14,6 +14,7 @@ import AboChooser from "./salon/AboChooser"
 import { errorText } from "@/lib/errors"
 import { scrollBehavior } from "@/lib/motion"
 import { isOnQuote, priceText as priceTextIn } from "@/lib/price"
+import Phone, { ltr } from "@/components/Phone"
 
 const fmtDFr = (m) => (m >= 60 ? Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : "") : m + " min")
 /** A duration in minutes, in the page's language ("1h30" / "1 h 30 min" / "1 س 30 د"). */
@@ -154,11 +155,12 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
         const data = await res.json().catch(() => null)
         const b = data?.upcoming?.find((x) => x.id === reschedId && x.canCancel)
         if (!b || b.salon?.slug !== salon.slug) { setResched("missing"); return }
-        const svcName = b.service.replace(/ \(avec .+\)$/, "")
+        // The API sends the service alone and the person apart (`staff`).
+        const svcName = b.service
         const i = flat.findIndex((s) => s.n === svcName)
         if (i < 0) { setResched("missing"); return }
-        const withWho = / \(avec (.+)\)$/.exec(b.service)?.[1]
-        const member = withWho ? staff.find((p) => p.n.split(" ")[0] === withWho) : null
+        const withWho = b.staff?.name
+        const member = withWho ? staff.find((p) => p.n === withWho || p.n.split(" ")[0] === withWho) : null
         setSvcI(i)
         if (member && flat[i].who.includes(member.id)) setStaffId(member.id)
         const cur = new Date(b.startAt)
@@ -567,9 +569,9 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
 
   if (booked) {
     const ref = booked.ref
-    // The API labels the service "Name (avec Sami)": the "avec" is re-said.
-    const bookedService =
-      locale === DEFAULT_LOCALE ? booked.service : String(booked.service ?? "").replace(/ \(avec (.+)\)$/, (_, name) => t("withWho", { name }))
+    // The service, then who does it, in the page's language ("avec" / "with" / "مع").
+    const who = booked.staff?.name?.split(" ")[0]
+    const bookedService = `${booked.service ?? ""}${who ? t("withWho", { name: who }) : ""}`
     return (
       <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 20, padding: "40px 30px", textAlign: "center", marginTop: 24, maxWidth: 560, marginInline: "auto" }}>
         <div style={{ width: 58, height: 58, borderRadius: "50%", background: "var(--green-soft)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto" }}>
@@ -592,7 +594,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
           <br />{CANCEL_RULE}
           {salon.phone && (
             <>
-              <br />{t("aQuestion")} <a href={`tel:${salon.phone.replace(/\s/g, "")}`} title={t("callName", { name: salon.name })} style={{ color: "var(--gold-dark)", fontWeight: 700 }}>{t("callSalon", { phone: salon.phone })}</a>
+              <br />{t("aQuestion")} <a href={`tel:${salon.phone.replace(/\s/g, "")}`} title={t("callName", { name: salon.name })} style={{ color: "var(--gold-dark)", fontWeight: 700 }}>{t("callSalon", { phone: ltr(salon.phone) })}</a>
             </>
           )}
         </div>
@@ -636,7 +638,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
             <span style={{ width: 44, height: 44, borderRadius: 12, background: "linear-gradient(135deg,#333333,#000000)", color: "#FFFFFF", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 17, flex: "none" }}>{salon.ini}</span>
             <div style={{ minWidth: 0 }}>
               <div style={{ fontWeight: 800, fontSize: 15 }}>{salon.name}</div>
-              <div style={{ fontSize: 12, color: "var(--muted)" }}>{salon.address}, {salon.city}</div>
+              <div style={{ fontSize: 12, color: "var(--muted)" }}><bdi dir="auto">{salon.address}, {salon.city}</bdi></div>
             </div>
           </div>
 
@@ -793,7 +795,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
       <h1 className="serif booking-title" style={{ margin: 0, fontWeight: 400 }}>{salon.name}</h1>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 7, fontSize: 12.5, color: "var(--muted)", flexWrap: "wrap" }}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" /><circle cx="12" cy="10" r="2.6" /></svg>
-        <span>{salon.address}, {salon.city}</span>
+        <bdi dir="auto">{salon.address}, {salon.city}</bdi>
         <span style={{ color: "var(--gold-dark)", fontWeight: 800 }}>★ {salon.rate}</span>
         <span>({reviewsLabel(locale, salon.rev)})</span>
       </div>
@@ -886,7 +888,7 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
                     {t("unbookableText", { salon: salon.name, service: svc.n })}{" "}
                     {salon.phone ? (
                       <>{t("contactToBook")}{" "}
-                        <a href={`tel:${String(salon.phone).replace(/\s/g, "")}`} title={t("callName", { name: salon.name })} style={{ color: "var(--ink)", fontWeight: 800 }}>{salon.phone}</a>
+                        <Phone value={salon.phone} link title={t("callName", { name: salon.name })} style={{ color: "var(--ink)", fontWeight: 800 }} />
                       </>
                     ) : (
                       t("contactDirect")

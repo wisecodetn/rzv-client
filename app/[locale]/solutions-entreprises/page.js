@@ -5,6 +5,7 @@ import { getT } from "@/lib/i18n"
 import { getLocale } from "@/lib/i18n-server"
 import business from "@/messages/business"
 import common from "@/messages/common"
+import { ltr } from "@/lib/site"
 
 export async function generateMetadata({ params }) {
   const { locale } = await params
@@ -27,7 +28,7 @@ export default async function SolutionsEntreprises() {
       crumb={t("crumb")}
       path="/solutions-entreprises"
       subtitle={t("subtitle")}
-      sections={t("sections", { email: OPERATOR.email, phone: OPERATOR.phone, hours })}
+      sections={t("sections", { email: OPERATOR.email, phone: ltr(OPERATOR.phone), hours })}
       faq={t("faq")}
       ctas={[
         { href: "/contact", label: t("cta1") },

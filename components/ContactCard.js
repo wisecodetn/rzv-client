@@ -2,10 +2,11 @@
 import { useState } from "react"
 import Link from "@/components/Link"
 import { errorText } from "@/lib/errors"
-import { OPERATOR, telHref } from "@/lib/site"
+import { OPERATOR, ltr, telHref } from "@/lib/site"
 import { useLocale, useT } from "./LocaleProvider"
 import cards from "@/messages/cards"
 import common from "@/messages/common"
+import Phone from "@/components/Phone"
 
 const field = {
   width: "100%", background: "var(--bg)", border: "1px solid var(--line-2)", borderRadius: 10,
@@ -31,7 +32,8 @@ export default function ContactCard() {
       const r = await fetch("/api/contact", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: form.name, email: form.email, message: form.msg, website: form.website }),
+        // The page's language: our reply comes back in it (a visitor has no account to remember it).
+        body: JSON.stringify({ name: form.name, email: form.email, message: form.msg, website: form.website, locale }),
       })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(d?.message || t("ccFailed"))
@@ -102,10 +104,10 @@ export default function ContactCard() {
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--gold-dark)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m2 7 10 6 10-6" /></svg>
           {OPERATOR.email}
         </a>
-        <a href={telHref(OPERATOR.phone)} title={t("ccCall", { phone: OPERATOR.phone })} className="link-soft" style={{ fontSize: 12.5, color: "var(--muted)", display: "flex", gap: 9, alignItems: "center" }}>
+        <a href={telHref(OPERATOR.phone)} title={t("ccCall", { phone: ltr(OPERATOR.phone) })} className="link-soft" style={{ fontSize: 12.5, color: "var(--muted)", display: "flex", gap: 9, alignItems: "center" }}>
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--gold-dark)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.6A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.6a2 2 0 0 1-.5 2.1L8 9.6a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.8.3 1.7.5 2.6.6a2 2 0 0 1 1.7 2z" /></svg>
           {/* The number keeps its left-to-right order on Arabic pages. */}
-          <span><span dir="ltr">{OPERATOR.phone}</span> · {tc("supportHours").toLowerCase()}</span>
+          <span><Phone value={OPERATOR.phone} /> · {tc("supportHours").toLowerCase()}</span>
         </a>
       </div>
     </div>

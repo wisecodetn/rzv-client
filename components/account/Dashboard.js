@@ -31,7 +31,10 @@ export function Dashboard() {
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "rgba(255,255,255,0.9)" }}>{t("nextBooking")}</div>
-            <div style={{ fontWeight: 800, fontSize: 15, marginTop: 3 }}>{next.service}</div>
+            <div style={{ fontWeight: 800, fontSize: 15, marginTop: 3 }}>
+              {next.service}
+              {next.staff?.name && <span style={{ fontWeight: 600, fontSize: 13, opacity: 0.85 }}> · {t("withStaff", { name: next.staff.name.split(" ")[0] })}</span>}
+            </div>
             <div style={{ fontSize: 12.5, color: "rgba(255,255,255,0.8)", marginTop: 2 }}>{dTime(locale, next.startAt)} · {next.salon?.name}{next.salon?.city ? `, ${next.salon.city}` : ""}</div>
           </div>
           <Link href="/compte/rendez-vous" style={{ background: "#FFFFFF", color: "#000000", borderRadius: 10, padding: "10px 18px", fontWeight: 800, fontSize: 12.5, whiteSpace: "nowrap", flex: "none" }}>{t("manage")}</Link>

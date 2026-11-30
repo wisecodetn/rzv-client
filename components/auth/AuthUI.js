@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useState, useId } from "react"
+import { useCallback, useEffect, useRef, useState, useId } from "react"
 import { useRouter, useT, useLocalePath } from "../LocaleProvider"
 import { useAuth } from "../AuthProvider"
 import Logo from "../brand/Logo"
@@ -18,6 +18,8 @@ export function useGuestOnly(to = "/compte") {
 
 export function AuthLayout({ title, subtitle, children, footer }) {
   return (
+    // auth-shell: on phones it keeps room under the form so the submit button
+    // can always scroll clear of the floating assistant (globals.css).
     <div className="auth-shell" style={{ minHeight: "calc(100vh - 210px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "44px 20px" }}>
       <div style={{ width: "100%", maxWidth: 432 }}>
         <div style={{ textAlign: "center", marginBottom: 22 }}>
@@ -53,10 +55,62 @@ const alertChip = (bg) => ({
   marginTop: 1,
 })
 
-export function ErrorMsg({ children }) {
+/** Jump rather than glide for people who asked for less motion. */
+const scrollBehavior = () =>
+  typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+
+/**
+ * A form's error: the message, the field it belongs to (or null), and a
+ * counter bumped on every failure — so the same error after a second press of
+ * the button is brought back into view and read out again, instead of the
+ * button seeming dead.
+ *
+ *   const { err, errField, errTick, setErr } = useFormError()
+ *   setErr(t("mustAccept"), "terms")   // shows it, marks the field
+ *   setErr("")                          // clears it
+ */
+export function useFormError() {
+  const [state, setState] = useState({ msg: "", field: null, tick: 0 })
+  const setErr = useCallback((msg, field = null) => {
+    setState((s) => (msg ? { msg, field, tick: s.tick + 1 } : s.msg ? { msg: "", field: null, tick: s.tick } : s))
+  }, [])
+  return { err: state.msg, errField: state.field, errTick: state.tick, setErr }
+}
+
+/** Which field an API error is about, from its code ("auth/phone-taken" → "phone"). */
+export function fieldOfError(e) {
+  const c = String(e?.code || "")
+  if (/phone/.test(c)) return "phone"
+  if (/email/.test(c)) return "email"
+  if (/password|pw/.test(c)) return "password"
+  if (/name/.test(c)) return "name"
+  if (/otp|code/.test(c)) return "code"
+  return null
+}
+
+/** The error box's id: fields point at it (aria-describedby) when it is about them. */
+export const ERROR_ID = "form-error"
+
+/**
+ * The form's error. It sits above the first field — on a phone, out of sight
+ * of the button just pressed — so each time it appears (or `tick` says it was
+ * raised again) it is scrolled into view when it is not fully visible, without
+ * moving the focus (no keyboard pops up). `key={tick}` makes a fresh live
+ * region, so a screen reader reads even an identical message again.
+ */
+export function ErrorMsg({ children, tick = 0 }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!children || !el) return
+    const r = el.getBoundingClientRect()
+    // Fully visible, and above the floating assistant's corner: leave the page where it is.
+    if (r.top >= 0 && r.bottom <= window.innerHeight - 96) return
+    el.scrollIntoView({ block: "center", behavior: scrollBehavior() })
+  }, [children, tick])
   if (!children) return null
   return (
-    <div className="auth-alert" role="alert" style={alertBox("var(--red-soft)", "var(--red-line)")}>
+    <div key={tick} ref={ref} id={ERROR_ID} className="auth-alert" role="alert" style={alertBox("var(--red-soft)", "var(--red-line)")}>
       <span style={alertChip("var(--red)")}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 7v6 M12 16.8h.01" /></svg>
       </span>
@@ -91,17 +145,29 @@ function FieldHead({ id, label, rightLabel }) {
   )
 }
 
-export function Field({ label, rightLabel, type = "text", value, onChange, ...rest }) {
+/** `invalid`: the form's error is about this field — outlined, and pointed at the error for screen readers. */
+export function Field({ label, rightLabel, type = "text", value, onChange, invalid = false, ...rest }) {
   const id = useId()
   return (
     <div style={{ marginBottom: 14 }}>
       <FieldHead id={id} label={label} rightLabel={rightLabel} />
-      <input id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)} style={inputStyle} {...rest} />
+      {/* A phone number or an e-mail is typed left to right, also on /ar. */}
+      <input
+        id={id}
+        type={type}
+        dir={type === "tel" || type === "email" ? "ltr" : undefined}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        style={invalid ? { ...inputStyle, border: "1px solid var(--red)", boxShadow: "0 0 0 3px var(--red-soft)" } : inputStyle}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? ERROR_ID : undefined}
+        {...rest}
+      />
     </div>
   )
 }
 
-export function PasswordField({ label, rightLabel, value, onChange, ...rest }) {
+export function PasswordField({ label, rightLabel, value, onChange, invalid = false, ...rest }) {
   const t = useT(auth)
   const [show, setShow] = useState(false)
   const id = useId()
@@ -109,7 +175,16 @@ export function PasswordField({ label, rightLabel, value, onChange, ...rest }) {
     <div style={{ marginBottom: 14 }}>
       <FieldHead id={id} label={label} rightLabel={rightLabel} />
       <div style={{ position: "relative" }}>
-        <input id={id} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} style={{ ...inputStyle, paddingInlineEnd: 42 }} {...rest} />
+        <input
+          id={id}
+          type={show ? "text" : "password"}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          style={{ ...inputStyle, paddingInlineEnd: 42, ...(invalid ? { border: "1px solid var(--red)", boxShadow: "0 0 0 3px var(--red-soft)" } : {}) }}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? ERROR_ID : undefined}
+          {...rest}
+        />
         <button type="button" onClick={() => setShow((s) => !s)} aria-label={t("showPassword")} aria-pressed={show} aria-controls={id} style={{ position: "absolute", insetInlineEnd: 6, top: "50%", transform: "translateY(-50%)", width: 30, height: 30, borderRadius: 8, border: "none", background: "transparent", color: "var(--muted)", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
           {show
             ? <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z M9.9 4.2 20 20 M1 1l22 22" /></svg>

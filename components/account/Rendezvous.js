@@ -5,6 +5,7 @@ import { useDialogFocus } from "@/lib/use-dialog-focus"
 import { errorText } from "@/lib/errors"
 import { criterionLabel } from "@/lib/salon-i18n"
 import { Card, H, STATUS, dMo, dDd, dTime, dFull, dLong, durLabel, payInfo, onQuoteBooking, useAccountFetch, LoadError, accountAction, apiError, Empty, useAccountT, windowText } from "./shared"
+import Phone from "@/components/Phone"
 
 /* ── Liste d'attente ─────────────────────────────────────────────────
    Requests the customer made instead of booking a créneau. Shown only when
@@ -61,7 +62,7 @@ function WaitlistRequests() {
                 <div style={{ fontSize: 12.5, color: "var(--green)", fontWeight: 700, marginTop: 7, lineHeight: 1.6 }}>
                   {t("offerBefore")}<span className="cap-first">{dLong(locale, w.offer.startAt)}</span>{t("offerAt", { time: dTime(locale, w.offer.startAt) })}{t("offerHold", { time: dTime(locale, w.offer.holdUntil) })}
                   {w.salon?.phone ? (
-                    <>{t("callBefore")}<a href={`tel:${w.salon.phone.replace(/\s/g, "")}`} title={t("callTitle", { name: w.salon.name || t("theSalon") })} dir="ltr" style={{ color: "var(--green)", textDecoration: "underline" }}>{w.salon.phone}</a>{t("callAfter")}</>
+                    <>{t("callBefore")}<Phone value={w.salon.phone} link title={t("callTitle", { name: w.salon.name || t("theSalon") })} style={{ color: "var(--green)", textDecoration: "underline" }} />{t("callAfter")}</>
                   ) : (
                     t("willContact")
                   )}
@@ -119,7 +120,10 @@ export function Rendezvous() {
                   </div>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                      <div style={{ fontWeight: 800, fontSize: 14.5, minWidth: 0 }}>{b.service}</div>
+                      <div style={{ fontWeight: 800, fontSize: 14.5, minWidth: 0 }}>
+                        {b.service}
+                        {b.staff?.name && <span style={{ fontWeight: 600, fontSize: 13, color: "var(--muted-2)" }}> · {t("withStaff", { name: b.staff.name.split(" ")[0] })}</span>}
+                      </div>
                       <span style={{ fontSize: 11, fontWeight: 800, borderRadius: 999, padding: "4px 12px", background: st.bg, color: st.c, whiteSpace: "nowrap" }}>{t(st.l)}</span>
                     </div>
                     <div style={{ fontSize: 12.5, color: "var(--muted-2)", marginTop: 5, fontWeight: 600 }}>
@@ -135,10 +139,10 @@ export function Rendezvous() {
                 </div>
                 <div style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap", padding: "11px 18px", borderTop: "1px solid var(--line-soft)", background: "var(--bg)" }}>
                   {b.salon?.phone && (
-                    <a href={`tel:${b.salon.phone.replace(/\s/g, "")}`} title={t("callTitle", { name: b.salon.name || t("theSalon") })} dir="ltr" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--muted-2)", border: "1px solid var(--line-strong)", borderRadius: 10, padding: "8px 13px" }}>
+                    <Phone value={b.salon.phone} link title={t("callTitle", { name: b.salon.name || t("theSalon") })} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "var(--muted-2)", border: "1px solid var(--line-strong)", borderRadius: 10, padding: "8px 13px" }}>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
                       {b.salon.phone}
-                    </a>
+                    </Phone>
                   )}
                   <Link href={`/salon/${b.salon?.slug}`} title={b.salon?.name || "Rezervy"} style={{ fontSize: 12, fontWeight: 700, color: "var(--gold-dark)", border: "1px solid var(--accent-line)", borderRadius: 10, padding: "8px 13px" }}>{t("seeSalon")}</Link>
                   <span style={{ flex: 1 }} />
@@ -171,7 +175,10 @@ export function Rendezvous() {
               return (
                 <div key={b.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "13px 18px", borderBottom: i < past.length - 1 ? "1px solid var(--line-soft)" : "none", fontSize: 13, flexWrap: "wrap" }}>
                   <div style={{ color: "var(--muted)", width: 110, fontSize: 12.5, flex: "none" }}>{dFull(locale, b.startAt)}</div>
-                  <div style={{ fontWeight: 700, flex: 1, minWidth: 140 }}>{b.service}</div>
+                  <div style={{ fontWeight: 700, flex: 1, minWidth: 140 }}>
+                    {b.service}
+                    {b.staff?.name && <span style={{ fontWeight: 500, color: "var(--muted)" }}> · {t("withStaff", { name: b.staff.name.split(" ")[0] })}</span>}
+                  </div>
                   <span style={{ fontSize: 10.5, fontWeight: 800, borderRadius: 999, padding: "3px 10px", background: st.bg, color: st.c }}>{t(st.l)}</span>
                   <div style={{ color: "var(--muted)", fontSize: 12.5 }}>
                     {onQuoteBooking(b) ? t("onQuote") : t("amount", { n: b.amountTnd })}

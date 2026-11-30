@@ -5,6 +5,7 @@ import { useLocale, useLocalePath, useRouter, useT } from "@/components/LocalePr
 import { DEFAULT_LOCALE, fmtDate } from "@/lib/i18n"
 import { errorText } from "@/lib/errors"
 import booking from "@/messages/booking"
+import Phone from "@/components/Phone"
 
 /* Join the salon's waiting list instead of picking a créneau.
 
@@ -114,7 +115,7 @@ export default function WaitlistJoin({ salon, svc, staffId, date, user, authRead
       <div style={box}>
         <div style={{ fontWeight: 800, fontSize: 13.5, color: "var(--green)" }}>{t("joinedTitle")}</div>
         <div style={{ fontSize: 12.5, color: "var(--muted-2)", marginTop: 6, lineHeight: 1.6 }}>
-          {joined.service} · <b style={{ color: "var(--ink)" }}>{windowLabel}</b>. {t("joinedOffer", { salon: salon.name })}{user?.phone ? <>{t("joinedPhone")}<b style={{ color: "var(--ink)" }}>{user.phone}</b></> : null}.
+          {joined.service} · <b style={{ color: "var(--ink)" }}>{windowLabel}</b>. {t("joinedOffer", { salon: salon.name })}{user?.phone ? <>{t("joinedPhone")}<b style={{ color: "var(--ink)" }}><Phone value={user.phone} /></b></> : null}.
           <br />
           {t("trackIn")}{" "}
           <Link href="/compte/rendez-vous" style={{ color: "var(--gold-dark)", fontWeight: 700 }}>{t("myBookings")}</Link>.

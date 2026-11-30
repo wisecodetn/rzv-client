@@ -4,6 +4,7 @@ import { OPERATOR } from "@/lib/site"
 import { getT } from "@/lib/i18n"
 import { serverT } from "@/lib/i18n-server"
 import brands from "@/messages/brands"
+import { ltr } from "@/lib/site"
 
 export async function generateMetadata({ params }) {
   const { locale } = await params
@@ -24,7 +25,7 @@ export default async function CollaborationMarques() {
       crumb={t("crumb")}
       path="/collaboration-marques"
       subtitle={t("subtitle")}
-      sections={t("sections", { email: OPERATOR.email, phone: OPERATOR.phone })}
+      sections={t("sections", { email: OPERATOR.email, phone: ltr(OPERATOR.phone) })}
       ctas={[
         { href: "/contact", label: t("cta1") },
         { href: "/blog", label: t("cta2") },

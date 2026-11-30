@@ -8,6 +8,7 @@ import { useAuth } from "./AuthProvider"
 import { useCatalog } from "./CatalogProvider"
 import ThemeToggle from "./ThemeToggle"
 import Logo from "./brand/Logo"
+import Phone from "@/components/Phone"
 
 /* Account sections — mirrored from app/compte/layout.js. On mobile the in-page
    account nav is hidden, so this popup IS the account navigation. */
@@ -110,7 +111,7 @@ export default function Navbar() {
             <div style={{ position: "absolute", insetInlineEnd: 0, top: "calc(100% + 10px)", width: 220, background: "var(--card)", border: "1px solid var(--line-2)", borderRadius: 14, boxShadow: "0 16px 40px var(--shadow-strong)", overflow: "hidden", zIndex: 70 }}>
               <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--line)" }}>
                 <div style={{ fontWeight: 800, fontSize: 13 }}>{user.name}</div>
-                <div style={{ fontSize: 11.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis" }}>{user.email || user.phone}</div>
+                <div style={{ fontSize: 11.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis" }}>{user.email || <Phone value={user.phone} />}</div>
               </div>
               {ACCT_SECTIONS.map((s) => {
                 const on = s.href === "/compte" ? path === "/compte" : path.startsWith(s.href)

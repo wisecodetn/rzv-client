@@ -6,6 +6,7 @@ import { getT } from "@/lib/i18n"
 import { getLocale } from "@/lib/i18n-server"
 import legalNotice from "@/messages/legalNotice"
 import common from "@/messages/common"
+import { ltr } from "@/lib/site"
 
 export async function generateMetadata({ params }) {
   const { locale } = await params
@@ -25,7 +26,7 @@ export default async function MentionsLegales() {
   const t = getT(legalNotice, locale)
   const tc = getT(common, locale)
   // Arabic pages are right-to-left: the number is isolated so its digit groups keep their order.
-  const phone = locale === "ar" ? `⁦${OPERATOR.phone}⁩` : OPERATOR.phone
+  const phone = ltr(OPERATOR.phone)
   const address = `${OPERATOR.street}, ${OPERATOR.postalCode} ${OPERATOR.city}, ${tc("tunisia")}`
   const hostAddress = HOST.address.replace(/, Allemagne$/, `, ${t("germany")}`)
   const line = (key, v) => t(key, { v })

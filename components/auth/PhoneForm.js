@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter, useT, useLocale } from "../LocaleProvider"
 import auth from "@/messages/auth"
 import { useAuth } from "../AuthProvider"
-import { AuthLayout, Field, SubmitBtn, ErrorMsg } from "./AuthUI"
+import { AuthLayout, Field, SubmitBtn, ErrorMsg, useFormError, fieldOfError } from "./AuthUI"
 import { returnPath } from "@/lib/safe-next"
 import { errorText } from "@/lib/errors"
 
@@ -26,7 +26,7 @@ export default function PhoneForm() {
   const locale = useLocale()
   const { user, ready, updateUser } = useAuth()
   const [phone, setPhone] = useState("")
-  const [err, setErr] = useState("")
+  const { err, errField, errTick, setErr } = useFormError()
   const [loading, setLoading] = useState(false)
 
   const next = () => {
@@ -48,7 +48,7 @@ export default function PhoneForm() {
       await updateUser({ phone })
       router.push(next())
     } catch (ex) {
-      setErr(errorText(ex, undefined, locale))
+      setErr(errorText(ex, undefined, locale), fieldOfError(ex))
       setLoading(false)
     }
   }
@@ -61,8 +61,9 @@ export default function PhoneForm() {
       subtitle={t("phoneSub")}
     >
       <form onSubmit={submit}>
-        <ErrorMsg>{err}</ErrorMsg>
+        <ErrorMsg tick={errTick}>{err}</ErrorMsg>
         <Field
+          invalid={errField === "phone"}
           label={t("phone")}
           type="tel"
           value={phone}

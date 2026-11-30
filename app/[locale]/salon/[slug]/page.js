@@ -20,6 +20,7 @@ import common from "@/messages/common"
 import salonMsgs from "@/messages/salon"
 import { VerifiedMark, VerifiedPill } from "@/components/VerifiedBadge"
 import PreviewNotice from "@/components/salon/PreviewNotice"
+import Phone from "@/components/Phone"
 
 export async function generateStaticParams() {
   return (await salonSlugs()).map((slug) => ({ slug }))
@@ -183,11 +184,10 @@ export default async function SalonPage({ params }) {
                 slogan here told the visitor nothing they could act on. */}
             {(where || s.phone) && (
               <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 12.5, color: "var(--muted)", marginTop: 5 }}>
-                {where && <span>{where}</span>}
+                {/* dir="auto": a French address ("8, rue …") keeps its order on /ar. */}
+                {where && <bdi dir="auto">{where}</bdi>}
                 {s.phone && (
-                  <a href={`tel:${s.phone.replace(/\s/g, "")}`} title={t("callName", { name: s.name })} style={{ color: "var(--gold-dark)", fontWeight: 700 }}>
-                    {s.phone}
-                  </a>
+                  <Phone value={s.phone} link title={t("callName", { name: s.name })} style={{ color: "var(--gold-dark)", fontWeight: 700 }} />
                 )}
               </div>
             )}
@@ -315,7 +315,8 @@ export default async function SalonPage({ params }) {
               {s.hours.map((row) => hoursRow(locale, row)).map((ho) => (
                 <div key={ho.d} style={{ display: "flex", fontSize: 12.5, padding: "5px 0" }}>
                   <div style={{ color: "var(--muted)", width: 90 }}>{ho.d}</div>
-                  <div style={{ fontWeight: 600, color: ho.c }}>{ho.h}</div>
+                  {/* "09:00 – 19:00" must not turn into "19:00 – 09:00" on the right-to-left page. */}
+                  <div style={{ fontWeight: 600, color: ho.c }}><bdi dir="ltr">{ho.h}</bdi></div>
                 </div>
               ))}
             </SideCard>
@@ -333,7 +334,7 @@ export default async function SalonPage({ params }) {
                     <span aria-hidden="true">✆</span>
                     <span>{t("call")}</span>
                     <span style={{ flex: 1 }} />
-                    <span style={{ fontWeight: 600, fontSize: 12.5, opacity: 0.9 }}>{s.phone}</span>
+                    <Phone value={s.phone} style={{ fontWeight: 600, fontSize: 12.5, opacity: 0.9 }} />
                   </a>
                 )}
                 {s.email && (

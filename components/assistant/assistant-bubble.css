@@ -29,6 +29,14 @@
     bottom: calc(14px + env(safe-area-inset-bottom));
   }
 }
+/* Sign-in / sign-up forms on a phone: the greeting card would sit over the
+   fields and the submit button — only the round launcher stays (the form
+   keeps room under its button for it: .auth-shell in globals.css). */
+@media (max-width: 560px) {
+  body:has(.auth-shell) .rzv-assist-teaser {
+    display: none;
+  }
+}
 
 /* Launcher button */
 .rzv-assist-btn {

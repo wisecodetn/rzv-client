@@ -7,6 +7,7 @@ import { getT, fmtDate } from "@/lib/i18n"
 import { getLocale } from "@/lib/i18n-server"
 import legalTerms from "@/messages/legalTerms"
 import common from "@/messages/common"
+import { ltr } from "@/lib/site"
 
 /** Date of the last update of these terms (shown per language). */
 const UPDATED = new Date(Date.UTC(2026, 9, 15))
@@ -30,7 +31,7 @@ export default async function CGU() {
   const tc = getT(common, locale)
   // Arabic pages are right-to-left: the phone number is isolated so its digit
   // groups keep their order. French output is unchanged.
-  const phone = locale === "ar" ? `⁦${OPERATOR.phone}⁩` : OPERATOR.phone
+  const phone = ltr(OPERATOR.phone)
   const vars = {
     name: OPERATOR.name,
     address: `${OPERATOR.street}, ${OPERATOR.postalCode} ${OPERATOR.city}, ${tc("tunisia")}`,

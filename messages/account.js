@@ -8,6 +8,7 @@ const arCount = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n >
 
 const account = {
   fr: {
+    withStaff: "avec {name}",
     // Titles (metadata, nav, h1)
     myAccount: "Mon compte",
     help: "Aide & support",
@@ -223,6 +224,7 @@ const account = {
   },
 
   en: {
+    withStaff: "with {name}",
     myAccount: "My account",
     help: "Help & support",
     deletedMeta: "Account deleted",
@@ -426,6 +428,7 @@ const account = {
   },
 
   ar: {
+    withStaff: "مع {name}",
     myAccount: "حسابي",
     help: "المساعدة والدعم",
     deletedMeta: "تم حذف الحساب",

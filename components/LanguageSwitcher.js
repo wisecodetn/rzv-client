@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { useLocale, usePath, useT } from "@/components/LocaleProvider"
 import { LOCALES, LOCALE_NAMES, LOCALE_SHORT, localePath } from "@/lib/i18n"
 import common from "@/messages/common"
+import { useAuth } from "@/components/AuthProvider"
 
 /**
  * FR / EN / ع — the same page in another language. Plain <a> links (a full
@@ -13,6 +14,7 @@ export default function LanguageSwitcher({ compact = false, up = false }) {
   const locale = useLocale()
   const path = usePath()
   const t = useT(common)
+  const { saveLocale } = useAuth()
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
 
@@ -28,9 +30,11 @@ export default function LanguageSwitcher({ compact = false, up = false }) {
     }
   }, [open])
 
-  const go = (e) => {
+  const go = (e, l) => {
     const extra = window.location.search + window.location.hash
     if (extra) e.currentTarget.href += extra
+    // Signed in: the account remembers the choice (its e-mails follow it).
+    saveLocale?.(l)
   }
 
   return (
@@ -60,7 +64,7 @@ export default function LanguageSwitcher({ compact = false, up = false }) {
                 hrefLang={l}
                 lang={l}
                 dir={l === "ar" ? "rtl" : "ltr"}
-                onClick={go}
+                onClick={(e) => go(e, l)}
                 aria-current={l === locale ? "true" : undefined}
                 title={LOCALE_NAMES[l]}
                 className="row-hover"

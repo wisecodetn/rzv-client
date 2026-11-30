@@ -4,7 +4,7 @@ import Link from "@/components/Link"
 import { useRouter, useT, useLocale } from "../LocaleProvider"
 import auth from "@/messages/auth"
 import { useAuth } from "../AuthProvider"
-import { AuthLayout, Field, SubmitBtn, ErrorMsg, SuccessMsg, linkStyle, useGuestOnly } from "./AuthUI"
+import { AuthLayout, Field, SubmitBtn, ErrorMsg, SuccessMsg, linkStyle, useGuestOnly, useFormError, fieldOfError } from "./AuthUI"
 import { errorText } from "@/lib/errors"
 
 export default function ForgotForm() {
@@ -14,20 +14,20 @@ export default function ForgotForm() {
   const locale = useLocale()
   const { forgotPassword } = useAuth()
   const [email, setEmail] = useState("")
-  const [err, setErr] = useState("")
+  const { err, errField, errTick, setErr } = useFormError()
   const [sent, setSent] = useState(false)
   const [loading, setLoading] = useState(false)
 
   const submit = async (e) => {
     e.preventDefault()
     setErr("")
-    if (!/^\S+@\S+\.\S+$/.test(email)) { setErr(t("badEmail")); return }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { setErr(t("badEmail"), "email"); return }
     setLoading(true)
     try {
       await forgotPassword(email.trim().toLowerCase())
       setSent(true)
     } catch (ex) {
-      setErr(errorText(ex, undefined, locale))
+      setErr(errorText(ex, undefined, locale), fieldOfError(ex))
     } finally {
       setLoading(false)
     }
@@ -55,8 +55,8 @@ export default function ForgotForm() {
         </>
       ) : (
         <form onSubmit={submit}>
-          <ErrorMsg>{err}</ErrorMsg>
-          <Field label={t("email")} type="email" value={email} onChange={setEmail} placeholder={t("emailPh")} autoComplete="email" required />
+          <ErrorMsg tick={errTick}>{err}</ErrorMsg>
+          <Field invalid={errField === "email"} label={t("email")} type="email" value={email} onChange={setEmail} placeholder={t("emailPh")} autoComplete="email" required />
           <SubmitBtn loading={loading}>{t("sendCode")}</SubmitBtn>
         </form>
       )}

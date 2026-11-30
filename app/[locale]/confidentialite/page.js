@@ -8,6 +8,7 @@ import { getT, fmtDate } from "@/lib/i18n"
 import { getLocale } from "@/lib/i18n-server"
 import legalPrivacy from "@/messages/legalPrivacy"
 import common from "@/messages/common"
+import { ltr } from "@/lib/site"
 
 /** Date of the last update of this policy (shown per language). */
 const UPDATED = new Date(Date.UTC(2026, 10, 23)) // anonymous audience measurement added
@@ -57,7 +58,7 @@ export default async function Confidentialite() {
     name: OPERATOR.name,
     address: `${OPERATOR.street}, ${OPERATOR.postalCode} ${OPERATOR.city}, ${tc("tunisia")}`,
     // Arabic pages are right-to-left: the number is isolated so its digit groups keep their order.
-    phone: locale === "ar" ? `⁦${OPERATOR.phone}⁩` : OPERATOR.phone,
+    phone: ltr(OPERATOR.phone),
     hours: tc("supportHours").toLowerCase(),
     days: t("days", { n: retentionDays }),
   }

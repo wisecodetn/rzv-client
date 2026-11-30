@@ -2,7 +2,8 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react"
 import { purgeExpiredPending } from "@/lib/pending-booking"
 import { codedError } from "@/lib/errors"
-import { useLocale } from "./LocaleProvider"
+import { useLocale, useRouter } from "./LocaleProvider"
+import { LOCALES, localePath } from "@/lib/i18n"
 
 /* Real customer auth. Sessions are httpOnly cookies set by the API and proxied
    same-origin through /api/auth/* (see app/api/auth/[...path]/route.js) — no
@@ -78,10 +79,11 @@ export function AuthProvider({ children }) {
     return u
   }, [])
 
-  /** Registration is pending until the emailed code is confirmed — no session yet. */
+  /** Registration is pending until the emailed code is confirmed — no session yet.
+   *  The page's language goes with it: the account's e-mails are written in it. */
   const register = useCallback(async ({ name, email, password, phone }) => {
-    return api("register", { body: { name, email, password, phone } }) // { pending, email }
-  }, [])
+    return api("register", { body: { name, email, password, phone, locale } }) // { pending, email }
+  }, [locale])
 
   const verifyEmail = useCallback(async ({ email, code }) => {
     const u = await api("verify-email", { body: { email, code } })
@@ -109,10 +111,23 @@ export function AuthProvider({ children }) {
         reject(codedError("google/unavailable"))
       }
     })
-    const u = await api("google", { body: { accessToken } })
+    // The page's language is kept only if this creates the account.
+    const u = await api("google", { body: { accessToken, locale } })
     setUser(u)
     return u
   }, [locale])
+
+  /**
+   * The signed-in customer chose another language: remember it on the account
+   * (their e-mails follow it). Fire and forget, `keepalive` so it survives the
+   * full page load the switch triggers.
+   */
+  const saveLocale = useCallback((l) => {
+    if (!user || user.locale === l) return
+    try {
+      fetch("/api/auth/me", { method: "PATCH", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ locale: l }) }).catch(() => {})
+    } catch { /* a missed save only means the old language stays remembered */ }
+  }, [user])
 
   /** Update profile (name/phone are persisted; email changes need verification — later). */
   const updateUser = useCallback(async (patch) => {
@@ -134,10 +149,33 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <AuthCtx.Provider value={{ user, ready, login, register, verifyEmail, resendVerification, googleAuth, logout, updateUser, forgotPassword, resetPassword }}>
+    <AuthCtx.Provider value={{ user, ready, login, register, verifyEmail, resendVerification, googleAuth, logout, updateUser, forgotPassword, resetPassword, saveLocale }}>
       {children}
     </AuthCtx.Provider>
   )
 }
 
 export const useAuth = () => useContext(AuthCtx) || { ready: false, user: null }
+
+/**
+ * Where to go once someone has just signed in. `path` is language-neutral
+ * ("/compte", "/salon/x/reserver"). If their account remembers another
+ * language than this page's, the same page opens in theirs — a full load,
+ * since the language changes the whole layout. Only here, at sign-in: a link
+ * opened in a language, a signed-out visitor or a search engine is never
+ * redirected.
+ */
+export function useAfterSignIn() {
+  const router = useRouter()
+  const locale = useLocale()
+  return useCallback(
+    (u, path) => {
+      if (u?.locale && u.locale !== locale && LOCALES.includes(u.locale)) {
+        window.location.replace(localePath(u.locale, path))
+        return
+      }
+      router.push(path)
+    },
+    [router, locale],
+  )
+}

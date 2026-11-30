@@ -372,6 +372,15 @@ button {
 .auth-alert {
   animation: alert-in 0.22s ease-out;
 }
+@media (prefers-reduced-motion: reduce) {
+  .auth-alert { animation: none; }
+}
+/* Phones: room under sign-in / sign-up forms, so the submit button (and an
+   error scrolled into view) can always sit clear of the floating assistant
+   in the bottom corner (64px + its margin). */
+@media (max-width: 560px) {
+  .auth-shell { padding-bottom: 104px !important; }
+}
 
 /* One-page booking layout: choices column + sticky summary aside */
 .booking-grid {

@@ -5,6 +5,7 @@ import { usePath, useRouter, useT } from "@/components/LocaleProvider"
 import common from "@/messages/common"
 import account from "@/messages/account"
 import { useAuth } from "@/components/AuthProvider"
+import Phone from "@/components/Phone"
 
 const ICON = {
   dash: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
@@ -41,7 +42,7 @@ export default function CompteLayout({ children }) {
         <div style={{ width: 54, height: 54, borderRadius: "50%", background: "var(--gold)", color: "var(--on-gold)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 800, flex: "none" }}>{user.initials}</div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="serif" style={{ fontSize: 23 }}>{user.name}</div>
-          <div style={{ fontSize: 12.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis" }}>{user.email || user.phone}</div>
+          <div style={{ fontSize: 12.5, color: "var(--muted)", overflow: "hidden", textOverflow: "ellipsis" }}>{user.email || <Phone value={user.phone} />}</div>
         </div>
       </div>
 

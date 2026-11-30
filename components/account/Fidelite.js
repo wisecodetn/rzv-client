@@ -1,6 +1,7 @@
 "use client"
 import Link from "@/components/Link"
 import { Card, H, dFull, useAccountFetch, LoadError, useAccountT } from "./shared"
+import { ltr } from "@/lib/site"
 
 /* ── Abonnements & fidélité ──────────────────────────────────────── */
 /* ── One carnet a salon gave the client ───────────────────────────── */
@@ -63,7 +64,7 @@ function CarnetCard({ m }) {
         </div>
         {!running && m.salon?.phone && (
           <div style={{ fontSize: 12.5, color: "var(--muted-2)", marginTop: 12, lineHeight: 1.55 }}>
-            {t("newCarnet", { name: m.salon.name, phone: m.salon.phone })}
+            {t("newCarnet", { name: m.salon.name, phone: ltr(m.salon.phone) })}
           </div>
         )}
       </div>

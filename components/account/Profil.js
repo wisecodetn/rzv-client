@@ -39,7 +39,7 @@ export function Profil() {
         <form onSubmit={save}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 14 }}>
             <label><span style={label}>{t("fullName")}</span><input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} style={inp} /></label>
-            <label><span style={label}>{t("phone")}</span><input type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("phonePh")} style={inp} /></label>
+            <label><span style={label}>{t("phone")}</span><input type="tel" dir="ltr" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("phonePh")} style={inp} /></label>
           </div>
           {/* Read-only: changing it needs a verification flow that doesn't exist
               yet, and an editable field that silently ignored the edit lied. */}
