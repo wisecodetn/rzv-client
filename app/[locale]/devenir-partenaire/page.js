@@ -75,7 +75,6 @@ export default async function PartnerPage() {
   const ta = getT(appPage, locale)
   const tApp = (k, v) => (k === "soonText" ? t("proAppSoon") : ta(k, v))
   const FAQS = [
-    [t("q1"), t("a1")],
     [t("q2"), t("a2")],
     [t("q3"), t("a3")],
     [t("q4"), t("a4")],
@@ -92,7 +91,6 @@ export default async function PartnerPage() {
     ...(salonCount > 0 ? [{ v: String(salonCount), l: t("statSalons", { n: salonCount }) }] : []),
     ...(cityCount > 0 ? [{ v: String(cityCount), l: t("statCities", { n: cityCount }) }] : []),
     { v: t("statAlways"), l: t("statAlwaysL") },
-    { v: t("statFee"), l: t("statFeeL") },
   ]
   return (
     <>
@@ -264,7 +262,7 @@ export default async function PartnerPage() {
             </div>
           )}
           <div style={{ fontSize: 14, color: "rgba(255,255,255,0.9)", marginTop: 18, maxWidth: 520, marginInline: "auto", lineHeight: 1.6 }}>
-            {pl?.trialDays ? t("trialLong", { n: pl.trialDays }) : ""}{t("noFee")}
+            {pl?.trialDays ? t("trialLong", { n: pl.trialDays }) : ""}
           </div>
           <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 24, flexWrap: "wrap" }}>
             <a href={PRO_URL} title={t("applyTitle")} target="_blank" rel="noopener noreferrer" style={{ background: "#FFFFFF", color: "#000000", border: "none", borderRadius: 12, padding: "14px 28px", fontWeight: 800, fontSize: 14 }}>{pl?.trialDays ? t("startTrial") : t("apply")}</a>
