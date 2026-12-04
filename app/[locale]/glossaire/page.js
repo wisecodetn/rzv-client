@@ -38,6 +38,7 @@ const ESTHETIQUE = [
   ["scrub", "gommage-corps"],
   ["waxing", "epilation"],
   ["makeup", "maquillage"],
+  ["lashes", "extension-de-cils"],
 ]
 const BIEN_ETRE = [
   ["spa", "spa-massage"],

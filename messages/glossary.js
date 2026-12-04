@@ -53,6 +53,8 @@ const glossary = {
     waxingD: "Élimination des poils du visage ou du corps à la cire, au fil ou au laser selon le salon, pour une peau nette plus longtemps qu’avec un rasage.",
     makeupT: "Maquillage",
     makeupD: "Mise en beauté du teint, des yeux et des lèvres, pour le jour, une soirée ou un mariage.",
+    lashesT: "Extension de cils",
+    lashesD: "Pose de cils, un à un (classique) ou en bouquets (volume russe, hybride), pour allonger et densifier le regard ; un remplissage les entretient toutes les deux à quatre semaines.",
 
     spaT: "Spa",
     spaD: "Espace de détente qui réunit soins du corps, massages et parfois sauna ou bain à remous.",
@@ -132,6 +134,8 @@ const glossary = {
     waxingD: "Removing hair from the face or body with wax, threading or laser depending on the salon, for skin that stays smooth longer than with shaving.",
     makeupT: "Make-up",
     makeupD: "Enhancing the complexion, eyes and lips, for daytime, an evening out or a wedding.",
+    lashesT: "Lash extensions",
+    lashesD: "Lashes applied one by one (classic) or in fans (Russian volume, hybrid) to lengthen and thicken the lash line; a refill keeps them full every two to four weeks.",
 
     spaT: "Spa",
     spaD: "A place to relax that brings together body treatments, massages and sometimes a sauna or hot tub.",
@@ -211,6 +215,8 @@ const glossary = {
     waxingD: "إزالة شعر الوجه أو الجسم بالشمع أو الخيط أو الليزر حسب الصالون، لبشرة ناعمة مدة أطول من الحلاقة.",
     makeupT: "المكياج",
     makeupD: "تجميل البشرة والعينين والشفاه، للنهار أو لسهرة أو لحفل زفاف.",
+    lashesT: "تركيب الرموش",
+    lashesD: "تركيب رموش واحدة واحدة (كلاسيك) أو على شكل باقات (فوليوم روسي، هايبرد) لإطالة الرموش وتكثيفها؛ وتُحافظ عليها جلسة تعبئة كل أسبوعين إلى أربعة أسابيع.",
 
     spaT: "السبا",
     spaD: "فضاء للاسترخاء يجمع بين العناية بالجسم والتدليك، وأحيانًا الساونا أو حوض الجاكوزي.",
