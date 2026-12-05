@@ -4,6 +4,7 @@ import { purgeExpiredPending } from "@/lib/pending-booking"
 import { codedError } from "@/lib/errors"
 import { useLocale, useRouter } from "./LocaleProvider"
 import { LOCALES, localePath } from "@/lib/i18n"
+import PhoneGate from "./auth/PhoneGate"
 
 /* Real customer auth. Sessions are httpOnly cookies set by the API and proxied
    same-origin through /api/auth/* (see app/api/auth/[...path]/route.js) — no
@@ -150,6 +151,8 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthCtx.Provider value={{ user, ready, login, register, verifyEmail, resendVerification, googleAuth, logout, updateUser, forgotPassword, resetPassword, saveLocale }}>
+      {/* A Google sign-up has no phone yet: keep it on the phone step until it has one. */}
+      <PhoneGate user={user} ready={ready} />
       {children}
     </AuthCtx.Provider>
   )

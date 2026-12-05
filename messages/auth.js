@@ -98,6 +98,8 @@ const auth = {
     phoneTitle: "Votre numéro de téléphone",
     phoneSub: "Le salon en a besoin pour vous joindre en cas d’imprévu. Dernière étape.",
     phoneNote: "Un seul compte par numéro. Il n’est jamais affiché publiquement.",
+    phoneNotYou: "Ce n’est pas vous ?",
+    phoneSignOut: "Se déconnecter",
     continue: "Continuer",
   },
 
@@ -187,6 +189,8 @@ const auth = {
     phoneTitle: "Your phone number",
     phoneSub: "The salon needs it to reach you if anything comes up. Last step.",
     phoneNote: "One account per number. It is never shown publicly.",
+    phoneNotYou: "Not you?",
+    phoneSignOut: "Sign out",
     continue: "Continue",
   },
 
@@ -276,6 +280,8 @@ const auth = {
     phoneTitle: "رقم هاتفك",
     phoneSub: "يحتاجه الصالون للتواصل معك عند أي طارئ. هذه هي الخطوة الأخيرة.",
     phoneNote: "حساب واحد لكل رقم. لا يُعرض أبدًا للعموم.",
+    phoneNotYou: "لست أنت؟",
+    phoneSignOut: "تسجيل الخروج",
     continue: "متابعة",
   },
 }

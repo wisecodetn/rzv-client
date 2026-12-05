@@ -12,7 +12,12 @@ export const linkStyle = { color: "var(--gold-dark)", fontWeight: 700 }
 export function useGuestOnly(to = "/compte") {
   const { user, ready } = useAuth()
   const router = useRouter()
-  useEffect(() => { if (ready && user) router.replace(safeNext(to)) }, [ready, user, router, to])
+  // Signed in by Google without a number yet: the phone step first, then `to`
+  // (sending them straight to `to` raced the form's own redirect to that step).
+  useEffect(() => {
+    if (!ready || !user) return
+    router.replace(user.needsPhone ? `/telephone?next=${encodeURIComponent(safeNext(to))}` : safeNext(to))
+  }, [ready, user, router, to])
   return ready && !!user
 }
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter, useT, useLocale } from "../LocaleProvider"
 import auth from "@/messages/auth"
 import { useAuth } from "../AuthProvider"
-import { AuthLayout, Field, SubmitBtn, ErrorMsg, useFormError, fieldOfError } from "./AuthUI"
+import { AuthLayout, Field, SubmitBtn, ErrorMsg, useFormError, fieldOfError, linkStyle } from "./AuthUI"
 import { returnPath } from "@/lib/safe-next"
 import { errorText } from "@/lib/errors"
 
@@ -24,7 +24,7 @@ export default function PhoneForm() {
   const router = useRouter()
   const t = useT(auth)
   const locale = useLocale()
-  const { user, ready, updateUser } = useAuth()
+  const { user, ready, updateUser, logout } = useAuth()
   const [phone, setPhone] = useState("")
   const { err, errField, errTick, setErr } = useFormError()
   const [loading, setLoading] = useState(false)
@@ -77,6 +77,14 @@ export default function PhoneForm() {
           {t("phoneNote")}
         </div>
         <SubmitBtn loading={loading}>{t("continue")}</SubmitBtn>
+        {/* The only way off this step without a number: someone else's Google
+            account, or not ready to give one — sign out (back to sign-in). */}
+        <div style={{ textAlign: "center", fontSize: 12.5, color: "var(--muted)", marginTop: 14 }}>
+          {t("phoneNotYou")}{" "}
+          <button type="button" onClick={() => logout()} style={{ ...linkStyle, background: "none", border: 0, padding: 0, cursor: "pointer", font: "inherit" }}>
+            {t("phoneSignOut")}
+          </button>
+        </div>
       </form>
     </AuthLayout>
   )
