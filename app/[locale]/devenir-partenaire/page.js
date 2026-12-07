@@ -68,6 +68,20 @@ const BENEFITS = [
   { t: "b6", d: "b6d", d2: "M12 8v4l3 2 M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z" },
 ]
 
+/** The features a plan card lists, in a stable order; anything new goes last. */
+const FEATURE_ORDER = ["finance", "team", "waitlist", "shop", "memberships"]
+const orderFeatures = (keys = []) => [...FEATURE_ORDER.filter((k) => keys.includes(k)), ...keys.filter((k) => !FEATURE_ORDER.includes(k))]
+
+/** One line of a plan card: included (tick) or not (muted dash, said aloud for screen readers). */
+function PlanLine({ on, offLabel, children }) {
+  return (
+    <li style={{ display: "flex", gap: 8, alignItems: "baseline", color: on ? "#FFFFFF" : "rgba(255,255,255,0.45)" }}>
+      <span aria-hidden="true" style={{ flex: "none", width: 12, fontWeight: 800 }}>{on ? "✓" : "–"}</span>
+      <span>{children}{!on && offLabel ? <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}> ({offLabel})</span> : null}</span>
+    </li>
+  )
+}
+
 export default async function PartnerPage() {
   const [pl, { cities }, locale, proApp] = await Promise.all([getPlans(), getCoverage(), getLocale(), getProApp()])
   const t = getT(partner, locale)
@@ -240,7 +254,8 @@ export default async function PartnerPage() {
       {/* Pricing / final CTA */}
       <section className="wrap" style={{ padding: "48px 24px 52px" }}>
         <div style={{ background: "var(--inverse-bg)", border: "1px solid var(--inverse-line)", borderRadius: 22, padding: "40px 34px", textAlign: "center", color: "#FFFFFF" }}>
-          <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: "rgba(255,255,255,0.9)" }}>{t("billing")}</div>
+          {/* "mensuel ou annuel" only while a yearly price is actually on sale. */}
+          <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase", color: "rgba(255,255,255,0.9)" }}>{t(pl?.plans?.some((p) => p.yearlyPrice != null) ? "billing" : "billingMonthly")}</div>
           <div className="serif" style={{ fontSize: 34, marginTop: 10 }}>{pl ? fromCap(pl, locale) : t("offersFallback")}</div>
           {/* The plans on sale, straight from billing — names, prices, taglines. */}
           {pl && (
@@ -257,9 +272,22 @@ export default async function PartnerPage() {
                   </div>
                   {p.yearlyPrice != null && <div style={{ fontSize: 12, color: "rgba(255,255,255,0.7)", marginTop: 2 }}>{tp("orYearly", { price: priceLabel({ ...p, price: p.yearlyPrice, period: "an" }, locale) })}</div>}
                   {p.tagline && <div style={{ fontSize: 12.5, color: "rgba(255,255,255,0.85)", lineHeight: 1.55, marginTop: 8 }}>{p.tagline}</div>}
+                  {/* What the plan holds, from billing: its limits, then every feature on sale, ticked or not. */}
+                  {p.limits && (
+                    <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "grid", gap: 6, fontSize: 12.5, lineHeight: 1.45 }}>
+                      <PlanLine on>{p.limits.establishments === 1 ? t("limEstOne") : p.limits.establishments == null ? t("limEstAny") : t("limEst", { n: p.limits.establishments })}</PlanLine>
+                      <PlanLine on>{p.limits.staff == null ? t("limStaffAny") : t("limStaff", { n: p.limits.staff })}</PlanLine>
+                      {orderFeatures(pl.featureKeys).map((k) => (
+                        <PlanLine key={k} on={p.features?.includes(k)} offLabel={t("notIncluded")}>{t(`feat_${k}`) || k}</PlanLine>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               ))}
             </div>
+          )}
+          {pl?.plans?.some((p) => p.limits) && (
+            <div style={{ fontSize: 13, color: "rgba(255,255,255,0.85)", marginTop: 16, maxWidth: 640, marginInline: "auto", lineHeight: 1.6 }}>{t("inAllPlans")}</div>
           )}
           <div style={{ fontSize: 14, color: "rgba(255,255,255,0.9)", marginTop: 18, maxWidth: 520, marginInline: "auto", lineHeight: 1.6 }}>
             {pl?.trialDays ? t("trialLong", { n: pl.trialDays }) : ""}
