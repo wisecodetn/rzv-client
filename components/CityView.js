@@ -250,6 +250,8 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
   const [activeSlug, setActiveSlug] = useState(null)
   const [hoverSlug, setHoverSlug] = useState(null)
   const focusTimer = useRef(null)
+  // The list column (results + pagination): a pin click never scrolls past its end.
+  const listColRef = useRef(null)
   const [meta, setMeta] = useState({ page, totalPages, total })
   const [apiMode, setApiMode] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -459,7 +461,15 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
   const focusSalon = (slug) => {
     setActiveSlug(slug)
     const row = typeof document !== "undefined" ? document.getElementById(`salon-${slug}`) : null
-    if (row) row.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
+    if (row) {
+      // Bring the salon to the top (under the sticky header), but never further
+      // than where the end of the list meets the bottom of the screen: past that
+      // point the sticky map runs out of room and is pushed up with the page.
+      const top = row.getBoundingClientRect().top + window.scrollY - 86
+      const col = listColRef.current
+      const end = col ? col.getBoundingClientRect().bottom + window.scrollY - window.innerHeight : top
+      window.scrollTo({ top: Math.max(0, Math.min(top, end)), behavior: scrollBehavior() })
+    }
     clearTimeout(focusTimer.current)
     focusTimer.current = setTimeout(() => setActiveSlug(null), 2600)
   }
@@ -583,7 +593,7 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
       {/* ══════════ List + map ══════════ */}
       <div className="city-gutter" style={{ borderTop: "1px solid var(--line-soft)", marginTop: 14, paddingTop: 4 }}>
         <div className="city-layout">
-          <div className="city-list" style={{ minWidth: 0, paddingTop: 16 }}>
+          <div ref={listColRef} className="city-list" style={{ minWidth: 0, paddingTop: 16 }}>
             <h1 className="serif" style={{ fontSize: 24, margin: 0, fontWeight: 400 }}>{t("catInCity", words)}</h1>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 6 }}>
               <h2 style={{ fontSize: 14, margin: 0, fontWeight: 600, color: "var(--muted-2)" }}>
