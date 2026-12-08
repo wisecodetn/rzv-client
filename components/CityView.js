@@ -1,7 +1,7 @@
 "use client"
 import { OPERATOR } from "@/lib/site"
 import { priceText } from "@/lib/price"
-import { memo, useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, memo, useEffect, useMemo, useRef, useState } from "react"
 import Link from "@/components/Link"
 import { useRouter, useLocale, useT } from "./LocaleProvider"
 import Photo from "./Photo"
@@ -12,6 +12,7 @@ import Image from "@/components/Image"
 import { fmtDate } from "@/lib/i18n"
 import { duration, openLabel } from "@/lib/salon-i18n"
 import listing, { num } from "@/messages/listing"
+import VitrineDivider, { startsVitrine } from "./VitrineDivider"
 import { scrollBehavior } from "@/lib/motion"
 import { VerifiedMark } from "./VerifiedBadge"
 import TrackSearch from "./TrackSearch"
@@ -615,7 +616,10 @@ export default function CityView({ salons, mapSalons, cat, city, page = 1, total
                 <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 16, opacity: loading ? 0.55 : 1, transition: "opacity .15s" }}>
                   {results.map((s, i) => (
                     // The first photo is the page's largest paint on a phone: preloaded, not lazy.
-                    <SalonRow key={s.slug} s={s} catSlugs={catSlugs} active={activeSlug === s.slug} onHover={setHoverSlug} first={i === 0} />
+                    <Fragment key={s.slug}>
+                      {startsVitrine(results, i) && <VitrineDivider title={t("vitrineDividerTitle")} text={t("vitrineDividerText")} />}
+                      <SalonRow s={s} catSlugs={catSlugs} active={activeSlug === s.slug} onHover={setHoverSlug} first={i === 0} />
+                    </Fragment>
                   ))}
                 </div>
                 <Pagination pageNow={pageNow} pagesTotal={pagesTotal} apiMode={apiMode} basePath={basePath} onPage={goToPage} />

@@ -6,6 +6,8 @@ import { getCategories, getCategory, getCity, searchSalons } from "@/lib/data"
 import { getT } from "@/lib/i18n"
 import { getLocale } from "@/lib/i18n-server"
 import listing from "@/messages/listing"
+import { Fragment } from "react"
+import VitrineDivider, { startsVitrine } from "../VitrineDivider"
 
 export function parseSearch(sp) {
   return {
@@ -86,7 +88,12 @@ export default async function RechercheResults({ params, page }) {
       {res.items.length > 0 ? (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(250px,1fr))", gap: 18, marginTop: 16 }}>
-            {res.items.map((s) => <SalonCard key={s.slug} salon={s} />)}
+            {res.items.map((s, i) => (
+              <Fragment key={s.slug}>
+                {startsVitrine(res.items, i) && <VitrineDivider title={t("vitrineDividerTitle")} text={t("vitrineDividerText")} />}
+                <SalonCard salon={s} />
+              </Fragment>
+            ))}
           </div>
 
           {res.totalPages > 1 && (

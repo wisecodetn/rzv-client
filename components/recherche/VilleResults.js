@@ -9,6 +9,8 @@ import { SITE, abs } from "@/lib/site"
 import { getT, localePath } from "@/lib/i18n"
 import { getLocale } from "@/lib/i18n-server"
 import listing, { num } from "@/messages/listing"
+import { Fragment } from "react"
+import VitrineDivider, { startsVitrine } from "../VitrineDivider"
 import { querySalons, getCategories, getCoverage } from "@/lib/data"
 
 /**
@@ -108,7 +110,12 @@ export default async function VilleResults({ city, page = 1 }) {
       {q.items.length > 0 ? (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(250px,1fr))", gap: 18, marginTop: 16 }}>
-            {q.items.map((s, i) => <SalonCard key={s.slug} salon={s} first={i === 0} />)}
+            {q.items.map((s, i) => (
+              <Fragment key={s.slug}>
+                {startsVitrine(q.items, i) && <VitrineDivider title={t("vitrineDividerTitle")} text={t("vitrineDividerText")} />}
+                <SalonCard salon={s} first={i === 0} />
+              </Fragment>
+            ))}
           </div>
 
           {q.totalPages > 1 && (
