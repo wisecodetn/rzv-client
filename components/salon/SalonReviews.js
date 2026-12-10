@@ -11,7 +11,7 @@ const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n)
 const score = (locale, n) => (n == null ? "—" : locale === DEFAULT_LOCALE ? String(n).replace(".", ",") : fmtNumber(locale, n, { maximumFractionDigits: 3 }))
 
 /**
- * The salon's reputation, in one compact card.
+ * The salon's reputation, in one compact card — hidden while the salon has no review.
  *
  * "Note globale" breaks the score down by criterion — a salon rated 4,8 on
  * savoir-faire but 3,2 on propreté is a very different proposition from one
@@ -27,6 +27,8 @@ export default function SalonReviews({ ratings, reviews = [] }) {
   const [tab, setTab] = useState("note")
   const count = ratings?.count ?? 0
   const criteria = (ratings?.criteria ?? []).filter((c) => c.score != null)
+  // No reviews yet: no block at all (an empty « Aucun avis » card only says the salon is new).
+  if (count === 0 && reviews.length === 0) return null
 
   return (
     <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 16, padding: 18 }}>
