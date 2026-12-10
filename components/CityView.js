@@ -112,6 +112,7 @@ const SalonRow = memo(function SalonRow({ s, catSlugs, active, onHover, first = 
   const locale = useLocale()
   const t = useT(listing)
   const [tab, setTab] = useState(null)
+  const hasReviews = Number(s.rev) > 0
   const all = s.serviceGroups.flatMap((g) => g.rows)
   // Show what the visitor came for: on /coiffure-femme the card lists the
   // salon's coiffure-femme prestations, not simply its first three. Salons
@@ -139,7 +140,8 @@ const SalonRow = memo(function SalonRow({ s, catSlugs, active, onHover, first = 
               <Link href={`/salon/${s.slug}`} style={{ color: "var(--ink)" }}>{s.name}</Link>
               {s.verified && <VerifiedMark size={15} style={{ marginInlineStart: 6 }} />}
             </h3>
-            <span style={{ whiteSpace: "nowrap" }}><span style={{ fontSize: 12.5, fontWeight: 800, color: "var(--ink)" }}>★ {num(locale, s.rate)}</span> <span style={{ fontSize: 12, color: "var(--faint)" }}>({s.rev})</span></span>
+            {/* No reviews yet: no « ★ 0 (0) » (user, 2026-12-10). */}
+            {hasReviews && <span style={{ whiteSpace: "nowrap" }}><span style={{ fontSize: 12.5, fontWeight: 800, color: "var(--ink)" }}>★ {num(locale, s.rate)}</span> <span style={{ fontSize: 12, color: "var(--faint)" }}>({s.rev})</span></span>}
           </div>
           <div dir="auto" style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 2, textAlign: "start" }}>{[s.address, s.area].filter(Boolean).join(" · ")}</div>
           <div style={{ display: "flex", gap: 5, marginTop: 8, flexWrap: "wrap" }}>
@@ -169,7 +171,7 @@ const SalonRow = memo(function SalonRow({ s, catSlugs, active, onHover, first = 
       </div>
       <div style={{ display: "flex", gap: 16, marginTop: 11, borderTop: "1px solid var(--line-soft)", paddingTop: 9 }}>
         <button onClick={() => setTab(tab === "svc" ? null : "svc")} style={{ fontSize: 12.5, fontWeight: 700, color: tab === "svc" ? "var(--gold-dark)" : "var(--muted)", background: "none", border: "none", display: "flex", gap: 5, alignItems: "center" }}>{t("servicesTab")} <span style={{ fontSize: 9 }}>{tab === "svc" ? "▲" : "▼"}</span></button>
-        <button onClick={() => setTab(tab === "rev" ? null : "rev")} style={{ fontSize: 12.5, fontWeight: 700, color: tab === "rev" ? "var(--gold-dark)" : "var(--muted)", background: "none", border: "none", display: "flex", gap: 5, alignItems: "center" }}>{t("reviewsTab")} <span style={{ fontSize: 9 }}>{tab === "rev" ? "▲" : "▼"}</span></button>
+        {hasReviews && <button onClick={() => setTab(tab === "rev" ? null : "rev")} style={{ fontSize: 12.5, fontWeight: 700, color: tab === "rev" ? "var(--gold-dark)" : "var(--muted)", background: "none", border: "none", display: "flex", gap: 5, alignItems: "center" }}>{t("reviewsTab")} <span style={{ fontSize: 9 }}>{tab === "rev" ? "▲" : "▼"}</span></button>}
       </div>
       {tab === "svc" && (
         <div style={{ marginTop: 8, background: "var(--bg)", borderRadius: 12, padding: "4px 14px" }}>
@@ -184,7 +186,7 @@ const SalonRow = memo(function SalonRow({ s, catSlugs, active, onHover, first = 
           <Link href={`/salon/${s.slug}`} prefetch={false} style={{ display: "block", fontSize: 11.5, color: "var(--gold-dark)", fontWeight: 600, padding: "8px 0" }}>{t("allServices")} <span className="flip-rtl">→</span></Link>
         </div>
       )}
-      {tab === "rev" && (
+      {tab === "rev" && hasReviews && (
         <div style={{ marginTop: 8, background: "var(--bg)", borderRadius: 12, padding: "4px 14px" }}>
           {s.reviews.map((tr, i) => (
             <div key={i} style={{ padding: "9px 0", borderBottom: "1px solid var(--line-soft)" }}>

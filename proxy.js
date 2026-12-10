@@ -135,6 +135,23 @@ export function isUnknown(t, segs) {
   return !n || n < 2 || n > (t.pairPages.get(`${first}|${second}`) || 1)
 }
 
+/** Slug behind a short-link code, or null (unknown code, unpublished salon, API down). */
+async function shortLink(code, ua) {
+  if (!/^[a-z0-9]{5}$/i.test(code)) return null
+  try {
+    const r = await fetch(`${BASE}/public/s/${encodeURIComponent(code)}`, {
+      cache: "no-store",
+      headers: ua ? { "x-visitor-ua": ua.slice(0, 400) } : {},
+      signal: AbortSignal.timeout(5000),
+    })
+    if (!r.ok) return null
+    const { slug } = await r.json()
+    return typeof slug === "string" && slug ? slug : null
+  } catch {
+    return null
+  }
+}
+
 export async function proxy(req) {
   const raw = req.nextUrl.pathname.split("/").filter(Boolean)
   // /fr/… → the bare address: French pages have one URL.
@@ -160,6 +177,21 @@ export async function proxy(req) {
     url.pathname = prefix ? `/${prefix}/salons` : "/salons"
     if (pageNumber(segs[1]) > 1) url.searchParams.set("page", String(pageNumber(segs[1])))
     return NextResponse.redirect(url, 308)
+  }
+  // Short share link /s/K7M2P → the salon page. Temporary (302, never cached):
+  // the code is fixed but the salon's address can change, and each hop counts
+  // a visit — the API skips crawlers and link previews by their user agent.
+  if (segs[0] === "s" && segs.length === 2) {
+    const slug = await shortLink(segs[1], req.headers.get("user-agent"))
+    if (slug) {
+      const url = req.nextUrl.clone()
+      url.pathname = `${prefix ? `/${prefix}` : ""}/salon/${encodeURIComponent(slug)}`
+      url.search = ""
+      const res = NextResponse.redirect(url, 302)
+      res.headers.set("Cache-Control", "no-store")
+      return res
+    }
+    return new NextResponse(null, { status: 404, headers: { "x-rzv-unknown": "1" } })
   }
   let t = await known()
   if (!t || !isUnknown(t, segs)) return pass()
