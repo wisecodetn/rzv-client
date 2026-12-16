@@ -142,6 +142,7 @@ export function Rendezvous() {
                       <Link href={`/salon/${b.salon?.slug}`} title={b.salon?.name || "Rezervy"} style={{ color: "var(--gold-dark)", fontWeight: 700 }}>{b.salon?.name}</Link>
                       {b.salon?.address ? <> · <bdi dir="auto">{b.salon.address}</bdi></> : ""}{where ? `${locale === "ar" ? "، " : ", "}${where}` : ""}
                     </div>
+                    {b.bookedAs && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>{t("bookedAs", { name: b.bookedAs })}</div>}
                     <div style={{ fontSize: 12.5, color: pay.c, fontWeight: 700, marginTop: 6 }}>{pay.t}</div>
                     <div style={{ fontSize: 11, color: "var(--faint)", marginTop: 4 }}>{t("ref", { ref: b.ref })}</div>
                   </div>
@@ -192,6 +193,7 @@ export function Rendezvous() {
                     {b.service}
                     {b.staff?.name && <span style={{ fontWeight: 500, color: "var(--muted)" }}> · {t("withStaff", { name: whoDoesIt(b) })}</span>}
                     {b.salon?.name && <div style={{ fontWeight: 600, fontSize: 12, color: "var(--muted)", marginTop: 2 }}>{b.salon.name}</div>}
+                    {b.bookedAs && <div style={{ fontWeight: 500, fontSize: 11.5, color: "var(--faint)", marginTop: 2 }}>{t("bookedAs", { name: b.bookedAs })}</div>}
                   </div>
                   <span style={{ fontSize: 10.5, fontWeight: 800, borderRadius: 999, padding: "3px 10px", background: st.bg, color: st.c }}>{t(st.l)}</span>
                   <div style={{ color: "var(--muted)", fontSize: 12.5 }}>

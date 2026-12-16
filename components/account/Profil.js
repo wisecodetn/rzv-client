@@ -21,7 +21,8 @@ export function Profil() {
     e.preventDefault()
     setSaveErr("")
     try {
-      await updateUser({ name: name.trim(), phone: phone.trim() })
+      // Once set, the number is locked (it identifies the customer at every salon).
+      await updateUser(user.phone ? { name: name.trim() } : { name: name.trim(), phone: phone.trim() })
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
     } catch (err) {
@@ -39,7 +40,19 @@ export function Profil() {
         <form onSubmit={save}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 14 }}>
             <label><span style={label}>{t("fullName")}</span><input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} style={inp} /></label>
-            <label><span style={label}>{t("phone")}</span><input type="tel" dir="ltr" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("phonePh")} style={inp} /></label>
+            {user.phone ? (
+              /* Read-only once set: salons recognise the customer by it, and a
+                 change needs an SMS code that doesn't exist yet. */
+              <label>
+                <span style={label}>{t("phone")}</span>
+                <input type="tel" dir="ltr" value={user.phone} readOnly aria-describedby="phone-help" style={{ ...inp, color: "var(--muted-2)", cursor: "default" }} />
+                <span id="phone-help" style={{ display: "block", fontSize: 11.5, color: "var(--muted)", marginTop: 5 }}>
+                  {t("phoneChangeBefore")}<Link href="/contact" style={{ color: "var(--gold-dark)", fontWeight: 700 }}>{t("contactUs")}</Link>{t("emailChangeAfter")}
+                </span>
+              </label>
+            ) : (
+              <label><span style={label}>{t("phone")}</span><input type="tel" dir="ltr" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("phonePh")} style={inp} /></label>
+            )}
           </div>
           {/* Read-only: changing it needs a verification flow that doesn't exist
               yet, and an editable field that silently ignored the edit lied. */}

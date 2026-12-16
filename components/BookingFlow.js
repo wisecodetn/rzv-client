@@ -619,12 +619,23 @@ export default function BookingFlow({ salon, preselect = null, confirmOnArrival 
   useEffect(() => { setPromo(null); setPromoErr("") }, [svcI])
 
   const dateLabel = date ? fmtDay(date, { weekday: "short", day: "numeric", month: "short" }) : null
-  const staffLabel = staffId === "any" ? t("noPreference") : staff.find((p) => p.id === staffId)?.n.split(" ")[0]
+  // « Sans préférence »: once a time is picked, the salon's engine says who it
+  // goes to (the same fair pick the booking makes) — shown before booking.
+  const anyWho = useMemo(() => {
+    if (staffId !== "any" || time == null || !date || dayAvail?.date !== dayKey(date)) return ""
+    const ids = dayAvail?.slotStaff?.[time] ?? []
+    const names = [...new Set(ids.map((id) => staff.find((p) => p.id === id)?.n?.split(" ")[0]).filter(Boolean))]
+    return names.join(", ")
+  }, [staffId, time, date, dayAvail, staff])
+  const staffLabel = staffId === "any"
+    ? (anyWho ? t("anyPicked", { name: anyWho }) : t("noPreference"))
+    : staff.find((p) => p.id === staffId)?.n.split(" ")[0]
 
   if (booked) {
     const ref = booked.ref
     // The service, then who does it, in the page's language ("avec" / "with" / "مع").
-    const who = booked.staff?.name?.split(" ")[0]
+    // Everyone who does it (a chain can be split between two people), first names.
+    const who = [...new Set((booked.staffNames?.length ? booked.staffNames : [booked.staff?.name]).filter(Boolean).map((n) => n.split(" ")[0]))].join(", ")
     const bookedService = `${booked.service ?? ""}${who ? t("withWho", { name: who }) : ""}`
     return (
       <div style={{ background: "var(--card)", border: "1px solid var(--line)", borderRadius: 20, padding: "40px 30px", textAlign: "center", marginTop: 24, maxWidth: 560, marginInline: "auto" }}>

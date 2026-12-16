@@ -9,6 +9,8 @@ const arCount = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n >
 const account = {
   fr: {
     withStaff: "avec {name}",
+    bookedAs: "Réservation faite au nom de {name}",
+    heldAs: "Carnet au nom de {name}",
     // Titles (metadata, nav, h1)
     myAccount: "Mon compte",
     help: "Aide & support",
@@ -106,6 +108,7 @@ const account = {
     phonePh: "+216 …",
     email: "E-mail",
     emailChangeBefore: "Pour changer d’adresse e-mail, ",
+    phoneChangeBefore: "Pour changer de numéro, ",
     contactUs: "contactez-nous",
     emailChangeAfter: ".",
     save: "Enregistrer",
@@ -227,6 +230,8 @@ const account = {
 
   en: {
     withStaff: "with {name}",
+    bookedAs: "Booked under the name {name}",
+    heldAs: "Pass under the name {name}",
     myAccount: "My account",
     help: "Help & support",
     deletedMeta: "Account deleted",
@@ -317,6 +322,7 @@ const account = {
     phonePh: "+216 …",
     email: "E-mail",
     emailChangeBefore: "To change your e-mail address, ",
+    phoneChangeBefore: "To change your phone number, ",
     contactUs: "contact us",
     emailChangeAfter: ".",
     save: "Save",
@@ -433,6 +439,8 @@ const account = {
 
   ar: {
     withStaff: "مع {name}",
+    bookedAs: "حجز باسم {name}",
+    heldAs: "بطاقة حصص باسم {name}",
     myAccount: "حسابي",
     help: "المساعدة والدعم",
     deletedMeta: "تم حذف الحساب",
@@ -524,6 +532,7 @@ const account = {
     phonePh: "+216 …",
     email: "البريد الإلكتروني",
     emailChangeBefore: "لتغيير عنوان بريدك الإلكتروني، ",
+    phoneChangeBefore: "لتغيير رقم هاتفك، ",
     contactUs: "تواصل معنا",
     emailChangeAfter: ".",
     save: "حفظ",

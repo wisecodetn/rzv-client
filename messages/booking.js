@@ -30,6 +30,7 @@ const booking = {
     dayFull: "Cette journée est complète",
     hintTime: "Choisissez un créneau",
     noPreference: "Sans préférence",
+    anyPicked: "{name} · sans préférence",
     dateAt: "{date} à {time}",
 
     sentResched: "Demande de changement envoyée",
@@ -211,6 +212,7 @@ const booking = {
     dayFull: "This day is fully booked",
     hintTime: "Choose a time slot",
     noPreference: "No preference",
+    anyPicked: "{name} · no preference",
     dateAt: "{date} at {time}",
 
     sentResched: "Change request sent",
@@ -392,6 +394,7 @@ const booking = {
     dayFull: "هذا اليوم محجوز بالكامل",
     hintTime: "اختر وقتًا",
     noPreference: "بلا تفضيل",
+    anyPicked: "{name} · بلا تفضيل",
     dateAt: "{date} على الساعة {time}",
 
     sentResched: "أُرسل طلب تغيير الموعد",

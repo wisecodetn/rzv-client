@@ -32,6 +32,7 @@ function CarnetCard({ m }) {
           {m.salon ? <Link href={`/salon/${m.salon.slug}`} style={{ color: "var(--gold-dark)", fontWeight: 700 }}>{m.salon.name}</Link> : t("salon")}
           {m.status === "expired" ? t("expiredOn", { date: dFull(locale, m.endsAt) }) : t("validUntil", { date: dFull(locale, m.endsAt) })}
         </div>
+        {m.heldAs && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 3 }}>{t("heldAs", { name: m.heldAs })}</div>}
         <div style={{ height: 5, background: "var(--line-soft)", borderRadius: 99, marginTop: 10, overflow: "hidden" }}>
           <div style={{ width: `${pct}%`, height: "100%", background: "var(--ink)", borderRadius: 99 }} />
         </div>
