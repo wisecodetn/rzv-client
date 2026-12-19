@@ -30,8 +30,8 @@ const RECHECK_MS = 10_000
 /** First path segments owned by a static route — everything else is /[category]. */
 export const STATIC_ROOTS = new Set([
   "a-propos", "api", "application", "assistant", "blog", "cagnotte", "carte-cadeau", "cgv", "collaboration-marques", "compte",
-  "compte-supprime", "confidentialite", "connexion", "contact", "devenir-partenaire", "faqs", "fidelite",
-  "gerer-rendez-vous", "glossaire", "inscription", "liste-attente", "mentions-legales", "mot-de-passe-oublie",
+  "compte-supprime", "confidentialite", "connexion", "contact", "devenir-partenaire", "emplois", "faqs", "fidelite",
+  "glossaire", "inscription", "liste-attente", "mentions-legales", "mot-de-passe-oublie",
   "parrainage", "rdv", "referentiel-candidature", "reinitialiser-mot-de-passe", "salon", "salons",
   "solutions-entreprises", "tarifs", "telephone", "verifier-email", "zones-activites",
 ])

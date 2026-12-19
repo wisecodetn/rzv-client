@@ -31,6 +31,8 @@ const SECURITY_HEADERS = [
 // Only production (rezervy.io) may be indexed — the team preview
 // (rzv.wisecode.tn) and local builds must not compete with it in Google.
 // Same rule as INDEXABLE in lib/site.js (CommonJS here, so restated).
+// Rezervy Jobs (jobs.rezervy.io): build-time, like NEXT_PUBLIC_JOBS_URL in lib/site.js.
+const JOBS_URL = (process.env.NEXT_PUBLIC_JOBS_URL || 'https://jobs.rezervy.io').replace(/\/$/, '')
 const SITE_HOST = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://rezervy.io').hostname
 const INDEXABLE = /^(www\.)?rezervy\.io$/.test(SITE_HOST)
 if (!INDEXABLE) SECURITY_HEADERS.push({ key: 'X-Robots-Tag', value: 'noindex, nofollow' })
@@ -66,6 +68,14 @@ module.exports = {
       { source: '/centre-aide', destination: '/faqs', permanent: true },
       { source: '/conditions-generales', destination: '/cgv', permanent: true },
       { source: '/recherche/:path*', destination: '/salons/:path*', permanent: true },
+      // « Gérer un rendez-vous » was removed (user, 2026-12-19): it only sent people
+      // to their bookings, so old links and bookmarks go straight there.
+      { source: '/gerer-rendez-vous', destination: '/compte/rendez-vous', permanent: true },
+      // The « À propos de Rezervy Jobs » text lives on the jobs site only (user,
+      // 2026-12-19): one copy, no duplicate content across the two domains.
+      { source: '/emplois/a-propos', destination: `${JOBS_URL}/a-propos`, permanent: true },
+      { source: '/:locale(en|ar)/emplois/a-propos', destination: `${JOBS_URL}/:locale/a-propos`, permanent: true },
+      { source: '/:locale(en|ar)/gerer-rendez-vous', destination: '/:locale/compte/rendez-vous', permanent: true },
     ]
   },
 

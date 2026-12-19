@@ -5,7 +5,8 @@ import { getCategories, getCities, getCoverage } from "@/lib/data"
 import Logo from "./brand/Logo"
 import NewsletterForm from "./newsletter/NewsletterForm"
 import LanguageSwitcher from "./LanguageSwitcher"
-import { serverT } from "@/lib/i18n-server"
+import { serverT, getLocale } from "@/lib/i18n-server"
+import { jobsUrl } from "@/lib/jobs"
 import common from "@/messages/common"
 
 const Social = ({ href, d, label, t }) => (
@@ -30,6 +31,7 @@ const F = ({ href, children }) => (
 
 export default async function Footer() {
   const [categories, cities, { social }, coverage, t] = await Promise.all([getCategories(), getCities(), getSiteContent(), getCoverage(), serverT(common)])
+  const locale = await getLocale()
   // Cities that have salons, busiest first — the first six of the catalogue
   // linked to empty pages.
   const footCities = cities
@@ -84,6 +86,7 @@ export default async function Footer() {
             <F href="/tarifs">{t("lPricing")}</F>
             <F href="/zones-activites">{t("lZones")}</F>
             <F href="/blog">{t("lBlog")}</F>
+            <F href="/emplois">{t("lJobs")}</F>
             <F href="/liste-attente">{t("lWaitlist")}</F>
             <F href="/contact">{t("lContact")}</F>
           </Col>
@@ -104,7 +107,7 @@ export default async function Footer() {
             <F href="/glossaire">{t("lGlossary")}</F>
             <F href="/assistant">{t("lAssistant")}</F>
             <F href="/application">{t("lApp")}</F>
-            <F href="/gerer-rendez-vous">{t("lManage")}</F>
+            <F href={jobsUrl(locale, "/a-propos")}>{t("lJobsAbout")}</F>
             <F href="/cgv">{t("lTerms")}</F>
             <F href="/confidentialite">{t("lPrivacy")}</F>
             <F href="/mentions-legales">{t("lLegal")}</F>

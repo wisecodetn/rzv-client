@@ -1,7 +1,6 @@
 /**
  * Booking: components/BookingFlow.js, its pieces (components/salon/AboChooser,
- * components/salon/WaitlistJoin), the /salon/[slug]/reserver page and
- * /gerer-rendez-vous. Service, salon and team names are shown as written.
+ * components/salon/WaitlistJoin) and the /salon/[slug]/reserver page. Service, salon and team names are shown as written.
  */
 
 /** Arabic count forms: 1 · 2 · 3–10 · 11+. */
@@ -183,11 +182,6 @@ const booking = {
     signInJoin: "Se connecter pour rejoindre",
     cancel: "Annuler",
 
-    manageTitle: "Gérer un rendez-vous",
-    manageDesc: "Retrouvez, reprogrammez ou annulez vos rendez-vous Rezervy depuis votre compte.",
-    manageSub: "Vos rendez-vous sont dans votre compte : reprogrammez ou annulez-les en un clic.",
-    noAccount: "Pas encore de compte ?",
-    createAccount: "Créez-le en une minute",
   },
 
   en: {
@@ -365,11 +359,6 @@ const booking = {
     signInJoin: "Log in to join",
     cancel: "Cancel",
 
-    manageTitle: "Manage an appointment",
-    manageDesc: "Find, reschedule or cancel your Rezervy appointments from your account.",
-    manageSub: "Your appointments are in your account: reschedule or cancel them in one click.",
-    noAccount: "No account yet?",
-    createAccount: "Create one in a minute",
   },
 
   ar: {
@@ -548,11 +537,6 @@ const booking = {
     signInJoin: "سجّل الدخول للانضمام",
     cancel: "إلغاء",
 
-    manageTitle: "إدارة موعد",
-    manageDesc: "اعثر على مواعيدك في Rezervy أو غيّرها أو ألغِها من حسابك.",
-    manageSub: "مواعيدك في حسابك: غيّرها أو ألغِها بنقرة واحدة.",
-    noAccount: "ليس لديك حساب بعد؟",
-    createAccount: "أنشئه في دقيقة",
   },
 }
 export default booking

@@ -21,6 +21,8 @@ import salonMsgs from "@/messages/salon"
 import { VerifiedMark, VerifiedPill } from "@/components/VerifiedBadge"
 import PreviewNotice from "@/components/salon/PreviewNotice"
 import Phone from "@/components/Phone"
+import { jobsUrl, salonOpenJobs } from "@/lib/jobs"
+import jobsMsgs from "@/messages/jobs"
 
 export async function generateStaticParams() {
   return (await salonSlugs()).map((slug) => ({ slug }))
@@ -104,7 +106,8 @@ export default async function SalonPage({ params }) {
           city: cityName(raw, catalog),
           serviceGroups: localizeGroups(raw.serviceGroups, (await getCatalog(DEFAULT_LOCALE)).nodeBySlug, catalog.nodeBySlug),
         }
-  const cat = await getCategory(s.primary)
+  const [cat, openJobs] = await Promise.all([getCategory(s.primary), salonOpenJobs(s.slug)])
+  const tj = getT(jobsMsgs, locale)
   // The city crumb leads to a listing that really shows salons: the salon's
   // filed category in its city when that pair has salons, else the city page.
   const pair = cat && s.citySlug ? await pairOf(cat.slug, s.citySlug) : null
@@ -190,6 +193,19 @@ export default async function SalonPage({ params }) {
                   <Phone value={s.phone} link title={t("callName", { name: s.name })} style={{ color: "var(--gold-dark)", fontWeight: 700 }} />
                 )}
               </div>
+            )}
+            {/* Rezervy Jobs: the salon has an offer taking applications → its page on jobs.rezervy.io. */}
+            {openJobs > 0 && (
+              <a
+                href={jobsUrl(locale, `/salons/${s.slug}`)}
+                title={tj("hiringTitle", { name: s.name })}
+                data-hiring={openJobs}
+                style={{ display: "inline-flex", alignItems: "center", gap: 7, marginTop: 10, padding: "5px 11px 5px 9px", borderRadius: 999, background: "var(--green-soft)", border: "1px solid var(--green-line)", color: "var(--ink)", fontSize: 12.5, fontWeight: 700 }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2 M3 13h18" /></svg>
+                <span>{tj("hiring")}</span>
+                <span style={{ color: "var(--muted)", fontWeight: 600 }}>· {tj("hiringCount", { n: openJobs })}</span>
+              </a>
             )}
           </div>
 

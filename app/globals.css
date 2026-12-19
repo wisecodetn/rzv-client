@@ -1745,3 +1745,154 @@ html[lang="ar"] body {
    only that: text-transform: capitalize also capitalised "Novembre" and "À". */
 .cap-first { display: inline-block; }
 .cap-first::first-letter { text-transform: uppercase; }
+
+/* /emplois (Rezervy Jobs) and its home-page section */
+.jobs-hero {
+  position: relative;
+  overflow: hidden;
+  color: #ffffff;
+  background: radial-gradient(120% 90% at 85% 10%, #2e2e2e 0%, rgba(46, 46, 46, 0) 55%), linear-gradient(125deg, #161616, #000000 60%, #1f1f1f);
+}
+.jobs-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 48px;
+  align-items: center;
+}
+.jobs-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 44px;
+  align-items: center;
+}
+.jobs-kicker {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.jobs-steps { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 18px; }
+.jobs-steps li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; align-items: start; }
+.jobs-step-n {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 14px;
+  background: var(--accent-soft); color: var(--ink);
+}
+.jobs-inverse .jobs-step-n { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+.jobs-inverse .jobs-kicker { color: rgba(255, 255, 255, 0.6); }
+.jobs-trades {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.jobs-trade {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 14px 16px; color: var(--ink);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.jobs-trade:hover { transform: translateY(-2px); box-shadow: 0 12px 26px var(--shadow); border-color: var(--line-strong); }
+.jobs-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.jobs-grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.jobs-region {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid var(--line-2); border-radius: 999px; padding: 8px 14px;
+  font-size: 13px; font-weight: 700; color: var(--ink); background: var(--card);
+}
+.jobs-region:hover { border-color: var(--ink); }
+
+/* The product previews (illustrations, not real offers) */
+.jobs-mock {
+  background: var(--card); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  padding: 18px;
+}
+.jobs-mock-stack { position: relative; max-width: 420px; margin-inline: auto; padding-bottom: 40px; }
+.jobs-mock-notif {
+  position: absolute; inset-inline-end: -14px; bottom: 0; width: 78%;
+  display: flex; gap: 10px; align-items: flex-start;
+  background: var(--card); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+.jobs-mock-tag {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px;
+  background: var(--accent-soft); font-size: 11px; font-weight: 700; color: var(--muted-2);
+}
+.jobs-pill {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 800; white-space: nowrap;
+  background: var(--accent-soft); color: var(--muted-2);
+}
+.jobs-pill.is-ok { background: var(--green-soft); color: var(--green); }
+.jobs-pill.is-new { background: var(--gold); color: var(--on-gold); }
+.jobs-track { display: flex; align-items: center; gap: 0; margin-top: 14px; }
+.jobs-track span { flex: 1; height: 3px; background: var(--line-2); }
+.jobs-track span.is-on { background: var(--green); }
+.jobs-track i {
+  width: 18px; height: 18px; border-radius: 50%; flex: none;
+  border: 2px solid var(--line-2); background: var(--card);
+}
+.jobs-track i.is-on { border-color: var(--green); background: var(--green); }
+.jobs-photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.jobs-photos div { aspect-ratio: 1; border-radius: 9px; }
+.jobs-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+}
+.jobs-avatar {
+  width: 32px; height: 32px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11.5px; font-weight: 800; background: var(--accent-soft); color: var(--ink);
+}
+
+/* Home page: Rezervy Jobs band */
+.jobs-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 30px;
+  align-items: center;
+  background: var(--card); border: 1px solid var(--line); border-radius: 24px;
+  padding: 34px 34px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jobs-trade, .jobs-trade:hover { transition: none; transform: none; }
+}
+@media (max-width: 980px) {
+  .jobs-trades { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .jobs-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .jobs-hero-grid, .jobs-split, .jobs-home { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  .jobs-split .jobs-split-visual { order: 2; }
+  .jobs-grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .jobs-trades, .jobs-grid3, .jobs-grid4 { grid-template-columns: 1fr; }
+  .jobs-home { padding: 24px 18px; border-radius: 20px; }
+  .jobs-mock-notif { inset-inline-end: 0; width: 88%; }
+}
+
+/* Long texts (blog articles) in Arabic: bullets, numbers and quotes on the right. */
+[dir="rtl"] .post-body li { padding-left: 0; padding-right: 24px; }
+[dir="rtl"] .post-body ul > li::before { left: auto; right: 6px; }
+[dir="rtl"] .post-body ol > li::before { left: auto; right: 0; }
+[dir="rtl"] .post-body blockquote { border-left: none; border-right: 3px solid var(--gold); border-radius: 14px 0 0 14px; }
+
+/* /emplois: the « À propos de Rezervy Jobs » block, linking to each section of /emplois/a-propos. */
+.jobs-about {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 36px; align-items: start;
+  background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 34px;
+}
+.jobs-about-list { list-style: none; margin: 0; padding: 0; counter-reset: about; display: grid; gap: 2px; }
+.jobs-about-list li { counter-increment: about; border-bottom: 1px solid var(--line); }
+.jobs-about-list li:last-child { border-bottom: none; }
+.jobs-about-list a { display: flex; gap: 12px; padding: 10px 2px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.jobs-about-list a::before { content: counter(about, decimal-leading-zero); color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 700; }
+.jobs-about-list a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 900px) { .jobs-about { grid-template-columns: minmax(0, 1fr); padding: 24px 20px; gap: 22px; } }

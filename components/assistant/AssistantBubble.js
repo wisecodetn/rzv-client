@@ -30,7 +30,7 @@ const TEASER_KEY = "rzv:assist-teaser"
    phone the assistant steps aside there entirely — its round button or greeting
    always ended up over a button or a line of text (qa item 16a). It stays on
    the browsing pages (home, categories, search, blog…). */
-const QUIET_ON_PHONE = /^(?:\/(?:en|ar))?\/(?:salon|connexion|inscription|verifier-email|mot-de-passe-oublie|reinitialiser-mot-de-passe|compte|gerer-rendez-vous|rdv|liste-attente|telephone)(?:\/|$)/
+const QUIET_ON_PHONE = /^(?:\/(?:en|ar))?\/(?:salon|connexion|inscription|verifier-email|mot-de-passe-oublie|reinitialiser-mot-de-passe|compte|rdv|liste-attente|telephone)(?:\/|$)/
 const CHAT_KEY = "rzv:assist-chat"
 /** Random id of this conversation: what the server keeps it under (anonymous). */
 const CID_KEY = "rzv:assist-cid"
@@ -40,7 +40,7 @@ const MAX_CHARS = 800
 
 const LINKS = [
   { href: "/salons", label: "linkSalons", d: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-4.3-4.3" },
-  { href: "/gerer-rendez-vous", label: "linkManage", d: "M4 5h16v16H4z M4 9.5h16 M8.5 3v4 M15.5 3v4" },
+  { href: "/compte/rendez-vous", label: "linkManage", d: "M4 5h16v16H4z M4 9.5h16 M8.5 3v4 M15.5 3v4" },
   { href: "/faqs", label: "linkHelp", d: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6 M12 17h.01" },
   { href: "/contact", label: "linkContact", d: "M4 6h16v12H4z M4 7l8 6 8-6" },
 ]

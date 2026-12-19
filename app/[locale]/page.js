@@ -20,6 +20,7 @@ import { serverT, getLocale } from "@/lib/i18n-server"
 import home from "@/messages/home"
 import appPage from "@/messages/appPage"
 import AppPromo, { ClientScreen } from "@/components/home/AppPromo"
+import JobsSection from "@/components/home/JobsSection"
 import { getClientApp } from "@/lib/app-download"
 
 export async function generateMetadata({ params }) {
@@ -214,6 +215,9 @@ export default async function Home() {
         copy={{ locale, title: ta("homeTitle"), badge: ta("homeSub"), text: ta("homeText"), points: ta("homePoints"), iconAlt: ta("iconAlt"), more: { href: "/application", label: ta("homeMore") } }}
         screen={<ClientScreen ta={ta} locale={locale} />}
       />
+
+      {/* REZERVY JOBS — beauty jobs on jobs.rezervy.io, presented on /emplois. */}
+      <JobsSection locale={locale} />
 
       {/* TESTIMONIALS — salon owners on Rezervy, reviewed before publication (never invented) */}
       {reviews.length > 0 && (
