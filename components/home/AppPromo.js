@@ -27,7 +27,7 @@ export default function AppPromo({ id, app, t, copy, screen, icons = ["fast", "b
       <div className="app-promo2">
         <div className="app-promo2-text">
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <Image src="/app/rezervy-app-icon.png" alt={copy.iconAlt} title={copy.title} width={52} height={52} style={{ borderRadius: 14, flex: "none", boxShadow: "0 8px 22px var(--shadow)" }} />
+            <Image src="/app/rezervy-app-icon.png" alt={copy.iconAlt} title={copy.title} width={44} height={44} style={{ borderRadius: 12, flex: "none" }} />
             <span className="app-promo2-badge">{copy.badge}</span>
           </div>
           <h2 id={id} className="serif" style={{ fontSize: "clamp(24px, 3vw, 32px)", fontWeight: 400, lineHeight: 1.2, margin: "18px 0 0" }}>
@@ -48,7 +48,7 @@ export default function AppPromo({ id, app, t, copy, screen, icons = ["fast", "b
             ))}
           </ul>
 
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "14px 22px", marginTop: 22 }}>
+          <div className="app-promo2-actions" style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "14px 22px", marginTop: 22 }}>
             <AppDownloadCard app={app} t={t} locale={copy.locale} compact />
             {copy.more && (
               <Link href={copy.more.href} className="link-soft" style={{ fontSize: 13.5, fontWeight: 700, color: "var(--gold-dark)", paddingTop: 13 }}>

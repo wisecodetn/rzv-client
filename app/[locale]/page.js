@@ -183,7 +183,7 @@ export default async function Home() {
       {/* REZERVY DANS VOTRE VILLE */}
       <section className="wrap" style={{ padding: "40px 24px 8px" }}>
         <H2 sub={t("citySub")}>{t("cityTitle")}</H2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: "24px 20px", marginTop: 18 }}>
+        <div className="city-grid">
           {topCats.map((cat, i) => {
             const cityList = catCities[i].slice(0, 10)
             if (!cityList.length) return null
@@ -293,15 +293,15 @@ export default async function Home() {
 
       {/* PRO CTA */}
       <section className="wrap" style={{ padding: "0 24px 56px" }}>
-        <div style={{ background: "linear-gradient(140deg,#1a1a1a,#000000)", borderRadius: 22, padding: "36px 32px", display: "flex", gap: 28, alignItems: "center", flexWrap: "wrap" }}>
-          <div style={{ width: 220, height: 150, flex: "none", borderRadius: 16, overflow: "hidden" }}><Photo label={t("proAlt")} ><Image src="/main/pro-manage.webp" alt={t("proAlt")} width={220} height={150} /></Photo></div>
-          <div style={{ minWidth: 260, flex: 1 }}>
+        <div className="pro-cta">
+          <div className="pro-cta-img"><Photo label={t("proAlt")} ><Image src="/main/pro-manage.webp" alt={t("proAlt")} width={800} height={534} sizes="(max-width: 640px) 100vw, 220px" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /></Photo></div>
+          <div className="pro-cta-text">
             <h2 className="serif" style={{ fontSize: 24, color: "#FFFFFF" }}>{t("proTitle")}</h2>
             <div style={{ fontSize: 13, color: "rgba(255,255,255,0.9)", lineHeight: 1.7, marginTop: 8, maxWidth: 520 }}>
               {t("proText", { offers: plans ? t("proOffers", { from: fromLabel(plans, locale) }) : "" })}
             </div>
           </div>
-          <Link href="/devenir-partenaire" style={{ background: "#FFFFFF", color: "#111111", border: "none", borderRadius: 12, padding: "14px 26px", fontWeight: 800, fontSize: 13.5, whiteSpace: "nowrap", flex: "none" }}>
+          <Link href="/devenir-partenaire" className="pro-cta-btn">
             {t("proCta")}
           </Link>
         </div>

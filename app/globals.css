@@ -567,49 +567,35 @@ html {
   border: 1px solid var(--line);
   border-radius: 24px;
   padding: 38px 40px;
-  background:
-    radial-gradient(120% 140% at 100% 0%, var(--accent-soft) 0%, transparent 55%),
-    var(--card);
+  background: var(--card);
 }
+/* Simplified 2026-12-23 (user: "over designed"): plain label, a simple list, a straight phone. */
 .app-promo2-badge {
-  font-size: 11.5px;
-  font-weight: 800;
-  border-radius: 999px;
-  padding: 5px 12px;
-  background: var(--accent-soft);
-  color: var(--gold-dark);
-  border: 1px solid var(--accent-line);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
 }
 .app-promo2-points {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  list-style: none;
-  padding: 0;
-  margin: 20px 0 0;
-}
-.app-promo2-points li {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 13px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  font-size: 12.5px;
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+}
+.app-promo2-points li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
   font-weight: 700;
   line-height: 1.4;
   color: var(--ink);
 }
 .app-promo2-ico {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--accent-soft);
-  color: var(--gold-dark);
+  flex: none;
+  color: var(--muted-2);
 }
 .app-promo2-visual {
   position: relative;
@@ -791,15 +777,23 @@ html {
   .app-promo2-notif { animation: none; }
   .app-promo2-phone, .app-promo2:hover .app-promo2-phone { transition: none; }
 }
+.app-promo2-glow { display: none; }
+.app-promo2-phone,
+.app-promo2:hover .app-promo2-phone,
+[dir="rtl"] .app-promo2-phone,
+[dir="rtl"] .app-promo2:hover .app-promo2-phone { transform: none; }
+.app-promo2-phone { box-shadow: 0 18px 40px var(--shadow), inset 0 0 0 2px #2a2a2a; }
+/* Below tablet width the phone drawing is left out: the text says it all. */
 @media (max-width: 900px) {
-  .app-promo2 { grid-template-columns: 1fr; padding: 28px 24px; gap: 8px; }
-  .app-promo2-visual { min-height: 0; padding-top: 18px; }
-  .app-promo2-phone { width: 210px; height: 360px; }
+  .app-promo2 { grid-template-columns: 1fr; padding: 28px 24px; gap: 0; }
+  .app-promo2-visual { display: none; }
 }
 @media (max-width: 560px) {
-  .app-promo2-points { grid-template-columns: 1fr; }
-  .app-promo2-points li { flex-direction: row; align-items: center; padding: 10px 12px; }
-  .app-promo2 { padding: 24px 18px; border-radius: 20px; }
+  .app-promo2 { padding: 22px 18px; border-radius: 20px; }
+  .app-promo2-actions { flex-direction: column; align-items: stretch !important; gap: 10px !important; }
+  .app-promo2-actions .btn-gold { align-self: stretch; justify-content: center; }
+  .app-promo2-actions > a { text-align: center; padding-top: 4px !important; }
+  .app-promo2-actions > div > div { align-items: stretch !important; text-align: center; }
 }
 
 /* /devenir-partenaire — the page's own blocks */
@@ -863,9 +857,102 @@ html {
     grid-column: 1 / -1;
   }
 }
+/* Phones keep two columns (one column was a very long scroll — user, 2026-12-23). */
 @media (max-width: 460px) {
   .footer-grid {
-    grid-template-columns: 1fr !important;
+    gap: 24px 16px !important;
+  }
+}
+
+/* Home — « Rezervy dans votre ville »: as many columns as fit, two on phones. */
+.city-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 24px 20px;
+  margin-top: 18px;
+}
+@media (max-width: 640px) {
+  .city-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; }
+}
+
+/* Home — Rezervy Jobs: one button + a link; full-width button and two offers on phones. */
+.jobs-home-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; margin-top: 20px; }
+.jobs-home-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--gold); color: var(--on-gold);
+  border-radius: 12px; padding: 13px 22px; font-weight: 800; font-size: 14px;
+}
+@media (max-width: 560px) {
+  .jobs-home-actions { flex-direction: column; align-items: stretch; }
+  .jobs-home-btn { width: 100%; }
+  .jobs-home-actions > a:not(.jobs-home-btn), .jobs-home-salon { text-align: center; }
+  .jobs-home-salon { display: block !important; }
+  .jobs-home-offers > :nth-child(n + 3) { display: none; }
+}
+
+/* Home — « Vous gérez un salon ? » (Pro) card. On phones: the photo fills the top
+   of the card edge to edge, the text is centred, the button takes the full width. */
+.pro-cta {
+  background: linear-gradient(140deg, #1a1a1a, #000000);
+  border-radius: 22px;
+  padding: 36px 32px;
+  display: flex; gap: 28px; align-items: center; flex-wrap: wrap;
+  overflow: hidden;
+}
+.pro-cta-img { width: 220px; height: 150px; flex: none; border-radius: 16px; overflow: hidden; }
+.pro-cta-text { min-width: 260px; flex: 1; }
+.pro-cta-btn {
+  background: #FFFFFF; color: #111111; border: none; border-radius: 12px;
+  padding: 14px 26px; font-weight: 800; font-size: 13.5px; white-space: nowrap; flex: none;
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .pro-cta { flex-direction: column; align-items: stretch; gap: 0; padding: 0; }
+  .pro-cta-img { width: 100%; height: 200px; border-radius: 0; }
+  .pro-cta-text { min-width: 0; padding: 24px 22px 0; text-align: center; }
+  .pro-cta-text > div { margin-inline: auto; }
+  .pro-cta-btn { margin: 20px 22px 24px; padding: 15px 20px; white-space: normal; }
+}
+
+/* Header on phones: no « Pro » button (room for the bell); the categories menu carries the link. */
+.nav-mega-pro { display: none; }
+@media (max-width: 640px) {
+  .nav-pro { display: none !important; }
+  .nav-mega-pro { display: inline; }
+}
+
+/* Customer notifications panel (components/NotificationBell.js). */
+.notif-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 10px);
+  width: 360px;
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px var(--shadow-strong);
+  overflow: hidden;
+  z-index: 70;
+}
+.notif-list { max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain; }
+.notif-list > :last-child { border-bottom: 0 !important; }
+.notif-body { display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 640px) {
+  .notif-panel { position: fixed; top: 66px; left: 12px; right: 12px; width: auto; }
+  .notif-list { max-height: calc(100dvh - 150px); }
+}
+
+/* Categories mega menu: as many columns as fit on desktop, always two on phones. */
+.nav-mega-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 22px;
+}
+@media (max-width: 640px) {
+  .nav-mega-inner { padding: 18px 16px 22px !important; }
+  .nav-mega-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 14px;
   }
 }
 
