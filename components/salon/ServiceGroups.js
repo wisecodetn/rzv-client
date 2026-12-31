@@ -2,6 +2,9 @@
 
 import { useState } from "react"
 import Link from "@/components/Link"
+import Image from "@/components/Image"
+import { mediaPath } from "@/lib/api"
+import MediaLightbox from "./MediaLightbox"
 import { isOnQuote } from "@/lib/price"
 import { useLocale, useT } from "@/components/LocaleProvider"
 import { duration } from "@/lib/salon-i18n"
@@ -19,17 +22,20 @@ const VISIBLE = 6
  * `was` price, and a `featured` flag. A group with no `cat` has no header row.
  */
 export default function ServiceGroups({ slug, groups, bookable = true }) {
+  // One viewer for the whole menu: a service's photos, opened from its thumbnail.
+  const [viewer, setViewer] = useState(null) // { shots, name }
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {groups.map((g, i) => (
-        <Group key={g.cat ?? `g${i}`} slug={slug} group={g} bookable={bookable} />
+        <Group key={g.cat ?? `g${i}`} slug={slug} group={g} bookable={bookable} onPhotos={setViewer} />
       ))}
+      {viewer && <MediaLightbox shots={viewer.shots} name={viewer.name} openAt={0} onClose={() => setViewer(null)} />}
     </div>
   )
 }
 
 /** `bookable` false (a vitrine salon): the price list without the "Réserver" buttons. */
-function Group({ slug, group, bookable }) {
+function Group({ slug, group, bookable, onPhotos }) {
   const t = useT(salonMsgs)
   const locale = useLocale()
   const [open, setOpen] = useState(false)
@@ -66,6 +72,22 @@ function Group({ slug, group, bookable }) {
           hidden={!open && i >= VISIBLE}
           style={{ display: !open && i >= VISIBLE ? "none" : "flex", alignItems: "center", gap: 12, padding: "13px 18px", borderBottom: "1px solid var(--line-soft)" }}
         >
+          {/* The salon's photos of this prestation: always a square (they are stored square), the first is the main one. */}
+          {sv.img?.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onPhotos?.({ shots: sv.img.map(mediaPath), name: sv.n })}
+              aria-label={t("servicePhotos", { name: sv.n })}
+              style={{ position: "relative", width: 56, height: 56, flex: "none", borderRadius: 12, overflow: "hidden", border: "1px solid var(--line-soft)", padding: 0, background: "var(--line-soft)", cursor: "zoom-in" }}
+            >
+              <Image src={mediaPath(sv.img[0])} alt="" fill sizes="56px" loading="lazy" style={{ objectFit: "cover" }} />
+              {sv.img.length > 1 && (
+                <span style={{ position: "absolute", insetInlineEnd: 3, bottom: 3, background: "rgba(0,0,0,0.7)", color: "#fff", fontSize: 9.5, fontWeight: 800, borderRadius: 999, padding: "1px 5px" }}>
+                  {sv.img.length}
+                </span>
+              )}
+            </button>
+          )}
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontWeight: 700, fontSize: 13.5, display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
               <span>{sv.n}</span>

@@ -297,6 +297,7 @@ export default async function SalonPage({ params }) {
                         p: pk.p,
                         was: pk.was,
                         featured: pk.featured,
+                        img: pk.img,
                         href: `/salon/${s.slug}/reserver?pack=${encodeURIComponent(pk.id)}`,
                       })),
                     },
