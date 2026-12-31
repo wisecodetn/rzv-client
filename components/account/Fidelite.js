@@ -95,6 +95,12 @@ export function Fidelite() {
             {t("pointsText")}
           </div>
           <div style={{ fontSize: 11.5, color: "rgba(255,255,255,0.75)", marginTop: 10 }}>{t("pointsRule", { n: visits })}</div>
+          {/* Points Rezervy gave as a gift (e.g. the 2027 New Year card), shown apart from what visits earned. */}
+          {(ov?.loyalty?.bonuses || []).map((b) => (
+            <div key={b.reason} style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 10, marginInlineEnd: 8, fontSize: 11.5, fontWeight: 800, color: "var(--gold)", border: "1px solid var(--gold)", borderRadius: 999, padding: "4px 10px" }}>
+              + {b.points} {t("pts")} · {t(`bonus_${b.reason}`) === `bonus_${b.reason}` ? t("bonusGift") : t(`bonus_${b.reason}`)}
+            </div>
+          ))}
         </div>
         <Card style={{ padding: 22, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
